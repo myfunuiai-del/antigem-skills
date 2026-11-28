@@ -517,7 +517,7 @@
   }
 
   async function generateCompactPrompt() {
-    const folder = document.getElementById('depFolderPath').value.trim() || '<PROJECT_FOLDER_PATH>';
+    const folder = document.getElementById('depFolderPath').value.trim() || '~/remotion-studio/projects/my-video';
     const refUrl = document.getElementById('depRefUrl').value.trim();
     const format = document.getElementById('depFormat').value;
     const quality = document.getElementById('depQuality').value;
@@ -548,7 +548,7 @@
     const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
     const chosenAnimSkill = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
 
-    // Resolve Style Hierarchy (User Clarified Architecture: Primary Visual Style vs REA Flavor Blueprint)
+    // Resolve Style Hierarchy (Clean Defaults & Omit Empty)
     const hasRef = Boolean(f.refVideo.found || refUrl || (styleSel && styleSel.includes('Match Reference Video Style')));
     const isOnlyRefStyle = (styleSel && styleSel.includes('Match Reference Video Style')) && (!chosenAnimSkill || chosenAnimSkill === 'remotion-video-studio');
 
@@ -566,11 +566,13 @@
       finalStyleLine = `Follow existing REA style file (${f.reaStyle.names.join(', ')})`;
     } else if (chosenAnimSkill) {
       finalStyleLine = `${chosenAnimSkill} (Custom/Chosen Animation Skill)`;
+    } else if (styleSel) {
+      finalStyleLine = styleSel;
     } else {
-      finalStyleLine = styleSel || 'Default (Remotion + SVG)';
+      finalStyleLine = '2D Vector Motion (Clean Minimalist SVG — Default)';
     }
 
-    // Story / SRT-Only / Topic handling
+    // Story / SRT-Only / Topic handling (Sensible defaults, zero empty brackets)
     let contentLine = '';
     const storyStatus = document.getElementById('depStoryStatus');
     if (depState.storyMode === 'srt_only') {
@@ -603,30 +605,29 @@
       } else if (depState.savedStoryPath) {
         contentLine = `Story File: ${depState.savedStoryPath}`;
       } else {
-        contentLine = `Story: Read story*.txt or script.md from ${folder}.`;
+        contentLine = `Story: Read existing script.md or story.txt from project folder (or ask me for story details).`;
       }
     } else {
       const genre = document.getElementById('depGenre').value;
-      const topic = document.getElementById('depTopicInput').value.trim() || '[ENTER TOPIC]';
+      const topic = document.getElementById('depTopicInput').value.trim() || 'Top Trending Outlier Mystery / Case Study';
       contentLine = `Topic: "${topic}" | Genre: ${genre} (Run live YouTube outlier research via yt-viral swipe.py & score hooks via yt-script hookscore.py before writing script.md).`;
     }
 
     // Build exact file inventory (including real relative paths so agent never guesses!)
     const present = [];
-    if (f.voice.found) present.push(`Voiceover: ${f.voice.names.join(', ') || 'present'}`);
-    if (f.srt.found) present.push(`SRT: ${f.srt.names.join(', ') || 'present'}`);
-    if (f.bgm.found) present.push(`BGM: ${f.bgm.names.join(', ') || 'present'}`);
-    if (f.leadChar.found) present.push(`Lead Character: ${f.leadChar.names.join(', ') || 'present'}`);
-    if (f.sceneImgs.found) present.push(`Scene Images (${f.sceneImgs.names.length || 'present'}): ${f.sceneImgs.names.slice(0, 6).join(', ')}${f.sceneImgs.names.length > 6 ? '...' : ''}`);
-    if (f.refVideo.found) present.push(`Ref Video: ${f.refVideo.names.join(', ') || 'present'}`);
+    if (f.voice.found) present.push(`Voiceover: ${f.voice.names.join(', ')}`);
+    if (f.srt.found) present.push(`SRT: ${f.srt.names.join(', ')}`);
+    if (f.bgm.found) present.push(`BGM: ${f.bgm.names.join(', ')}`);
+    if (f.leadChar.found) present.push(`Lead Character: ${f.leadChar.names.join(', ')}`);
+    if (f.sceneImgs.found) present.push(`Scene Images (${f.sceneImgs.names.length}): ${f.sceneImgs.names.slice(0, 6).join(', ')}${f.sceneImgs.names.length > 6 ? '...' : ''}`);
+    if (f.refVideo.found) present.push(`Ref Video: ${f.refVideo.names.join(', ')}`);
     if (refUrl) present.push(`Ref URL: ${refUrl}`);
-    if (f.reaStyle.found) present.push(`REA Style File: ${f.reaStyle.names.join(', ') || 'present'}`);
-    if (f.storyboard.found) present.push(`Existing State: ${f.storyboard.names.join(', ') || 'present'}`);
-    // Audio / Voiceover tone spec file check (audio.md)
+    if (f.reaStyle.found) present.push(`REA Style File: ${f.reaStyle.names.join(', ')}`);
+    if (f.storyboard.found) present.push(`Existing State: ${f.storyboard.names.join(', ')}`);
     const hasAudioMd = f.voice.names.some(n => n.toLowerCase() === 'audio.md') || f.srt.names.some(n => n.toLowerCase() === 'audio.md');
-    if (hasAudioMd) present.push(`Audio Tone Spec: audio.md (present)`);
+    if (hasAudioMd) present.push(`Audio Tone Spec: audio.md`);
 
-    // ALWAYS include remotion-video-studio & svg-generator + user's chosen/custom Animation Skill (Box 2 / Box 3)
+    // Active Skills (Only include skills that are actively needed!)
     const activeSkills = new Set(['remotion-video-studio', 'svg-generator', 'beat-sync-editing', 'yt-package', 'yt-chapters']);
     if (chosenAnimSkill) activeSkills.add(chosenAnimSkill);
     if ((f.refVideo.found || refUrl) && !f.reaStyle.found) activeSkills.add('rea-video');
@@ -638,7 +639,7 @@
     if (depState.opts.realsfx) activeSkills.add('real-sfx');
     if (depState.opts.shorts) activeSkills.add('yt-shorts');
 
-    // Core Guardrails
+    // Core Guardrails (Omit irrelevant ones)
     const rules = [];
     if (styleHierarchyRule) {
       rules.push(styleHierarchyRule);
@@ -646,15 +647,15 @@
     rules.push(
       `Inspect existing assets in ${folder} first; NEVER replace user's Lead Character or collected photos (blend photos via editorial cutout/shadow/grade).`,
       `Reusable Style Assets & Skill Check (ZERO-TOKEN REUSE): Check ~/remotion-studio/animation-assets/<style>/modules/ (e.g. lighting.js, water.js, foliage.js, camera-drone.js) BEFORE writing raw code from scratch. If an asset module or animation skill is missing, construct/register it modularly into ~/remotion-studio/animation-assets/<style>/modules/<element>.js or the skills directory upon first run so future scenes reuse it with zero duplicate token waste.`,
-      `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
+      `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scenes/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
       `Visual Consistency across Scenes: Core characters, vehicles (e.g. bus, train, car) and props MUST preserve their identity (matching livery/color palette, proportion, and details) across all cut scenes unless a deliberate story change is requested.`,
       `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`,
       `For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`
     );
-    if (depState.opts.banglaFont) rules.push(`Offline Bangla font: load ~/remotion-studio/fonts/HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf via @font-face and await document.fonts.ready.`);
+    if (depState.opts.banglaFont || lang.includes('Bangla')) rules.push(`Offline Bangla font: load ~/remotion-studio/fonts/HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf via @font-face and await document.fonts.ready.`);
     if (depState.opts.map) rules.push(`For real maps/routes: NEVER draw AI-guessed maps—use accurate GeoJSON/Wikimedia SVG paths + animated stroke-dashoffset.`);
     if (depState.opts.realsfx) rules.push(`Audio: use real-sfx (~/.gemini/config/sfx_library, never synthesize) with --voice-safe --duck --snap-beats --target-lufs -14 + critique.py scoreboard (swap/drop mismatches via sheet.py).`);
-    rules.push(`Audio Tone & Voice Blueprint: If audio.md exists in project folder, strictly follow its Voice Name, Speech Rate, Pitch, Mood (calm/energetic/dramatic), and BGM ducking rules before synthesizing voice via tts-edge.py or mixing stems.`);
+    if (hasAudioMd) rules.push(`Audio Tone & Voice Blueprint: Strictly follow project/audio.md Voice Name, Speech Rate, Pitch, Mood (calm/energetic/dramatic), and BGM ducking rules before synthesizing voice via tts-edge.py or mixing stems.`);
 
     const PLAYBOOK = '/data/user/0/ai.antigem/files/home/remotion-studio/prompts-playbook.json';
     const s1Keys = [];
@@ -712,17 +713,33 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
 
     saveLocalState();
 
-    return `Project Folder: ${folder}
-Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}
-Existing Assets (✓): ${present.length ? present.join(' | ') : 'Auto-scan project folder'}
-Active Skills (follow their SKILL.md): ${Array.from(activeSkills).join(', ')}${audioMetricLine ? '\n' + audioMetricLine : ''}${resumeLine ? '\n' + resumeLine : ''}
+    const sections = [];
+    const headerLines = [];
+    headerLines.push(`Project Folder: ${folder}`);
+    headerLines.push(`Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}`);
+    if (present.length > 0) {
+      headerLines.push(`Existing Assets (✓): ${present.join(' | ')}`);
+    }
+    if (activeSkills.size > 0) {
+      headerLines.push(`Active Skills: ${Array.from(activeSkills).join(', ')}`);
+    }
+    if (audioMetricLine) headerLines.push(audioMetricLine);
+    if (resumeLine) headerLines.push(resumeLine);
+    sections.push(headerLines.join('\n'));
 
-${contentLine}
+    if (contentLine) {
+      sections.push(contentLine);
+    }
 
-Core Guardrails:
-- ${rules.join('\n- ')}
+    if (rules.length > 0) {
+      sections.push(`Core Guardrails:\n- ${rules.join('\n- ')}`);
+    }
 
-${execBlock}`;
+    if (execBlock) {
+      sections.push(execBlock);
+    }
+
+    return sections.join('\n\n');
   }
 
   function init() {
