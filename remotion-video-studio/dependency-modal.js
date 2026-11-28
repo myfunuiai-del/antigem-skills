@@ -544,12 +544,30 @@
     const customStyle = document.getElementById('depCustomStyle').value.trim();
     const f = depState.files;
 
-    // Resolve optional Reference Style (Box 1 can be blank!)
-    let finalStyle = styleSel;
-    if (!styleSel) {
-      finalStyle = 'None (follow selected Animation Skill default style)';
-    } else if (styleSel.includes('REA Style File') && f.reaStyle.found) {
-      finalStyle = `Follow existing REA style file (${f.reaStyle.names.join(', ')})`;
+    // ALWAYS include remotion-video-studio & svg-generator + user's chosen/custom Animation Skill (Box 2 / Box 3)
+    const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
+    const chosenAnimSkill = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
+
+    // Resolve Style Hierarchy (User Clarified Architecture: Primary Visual Style vs REA Flavor Blueprint)
+    const hasRef = Boolean(f.refVideo.found || refUrl || (styleSel && styleSel.includes('Match Reference Video Style')));
+    const isOnlyRefStyle = (styleSel && styleSel.includes('Match Reference Video Style')) && (!chosenAnimSkill || chosenAnimSkill === 'remotion-video-studio');
+
+    let finalStyleLine = '';
+    let styleHierarchyRule = '';
+
+    if (hasRef && !isOnlyRefStyle && (chosenAnimSkill || (styleSel && !styleSel.includes('Match Reference Video Style')))) {
+      const primaryArtStyle = chosenAnimSkill || styleSel;
+      finalStyleLine = `Primary Visual Art: ${primaryArtStyle} | REA Role: Reference Blueprint & Flavor Only (pacing, rhythm, tension, scene flow)`;
+      styleHierarchyRule = `Visual Style Hierarchy (STRICT): The Primary Visual Art Style is "${primaryArtStyle}". All visual assets, character art, shaders, colors, and textures MUST strictly follow "${primaryArtStyle}". The reference video (rea-video) is ONLY a blueprint for story pacing, shot transition timing, comedic/dramatic beats, and camera movement flavor. NEVER copy the visual art or 3D style of the reference video over the chosen primary visual style!`;
+    } else if (hasRef && isOnlyRefStyle) {
+      finalStyleLine = `Match Reference Video Style (Full visual art, 3D/2D look, and narrative blueprint via rea-video)`;
+      styleHierarchyRule = `Visual Style: Strictly follow the exact art style, shader look, and aesthetic of the reference video (via rea-video style-bible.json).`;
+    } else if (styleSel && styleSel.includes('REA Style File') && f.reaStyle.found) {
+      finalStyleLine = `Follow existing REA style file (${f.reaStyle.names.join(', ')})`;
+    } else if (chosenAnimSkill) {
+      finalStyleLine = `${chosenAnimSkill} (Custom/Chosen Animation Skill)`;
+    } else {
+      finalStyleLine = styleSel || 'Default (Remotion + SVG)';
     }
 
     // Story / SRT-Only / Topic handling
@@ -609,8 +627,6 @@
     if (hasAudioMd) present.push(`Audio Tone Spec: audio.md (present)`);
 
     // ALWAYS include remotion-video-studio & svg-generator + user's chosen/custom Animation Skill (Box 2 / Box 3)
-    const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
-    const chosenAnimSkill = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
     const activeSkills = new Set(['remotion-video-studio', 'svg-generator', 'beat-sync-editing', 'yt-package', 'yt-chapters']);
     if (chosenAnimSkill) activeSkills.add(chosenAnimSkill);
     if ((f.refVideo.found || refUrl) && !f.reaStyle.found) activeSkills.add('rea-video');
@@ -623,14 +639,18 @@
     if (depState.opts.shorts) activeSkills.add('yt-shorts');
 
     // Core Guardrails
-    const rules = [
+    const rules = [];
+    if (styleHierarchyRule) {
+      rules.push(styleHierarchyRule);
+    }
+    rules.push(
       `Inspect existing assets in ${folder} first; NEVER replace user's Lead Character or collected photos (blend photos via editorial cutout/shadow/grade).`,
       `Reusable Style Assets & Skill Check (ZERO-TOKEN REUSE): Check ~/remotion-studio/animation-assets/<style>/modules/ (e.g. lighting.js, water.js, foliage.js, camera-drone.js) BEFORE writing raw code from scratch. If an asset module or animation skill is missing, construct/register it modularly into ~/remotion-studio/animation-assets/<style>/modules/<element>.js or the skills directory upon first run so future scenes reuse it with zero duplicate token waste.`,
       `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
       `Visual Consistency across Scenes: Core characters, vehicles (e.g. bus, train, car) and props MUST preserve their identity (matching livery/color palette, proportion, and details) across all cut scenes unless a deliberate story change is requested.`,
       `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`,
       `For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`
-    ];
+    );
     if (depState.opts.banglaFont) rules.push(`Offline Bangla font: load ~/remotion-studio/fonts/HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf via @font-face and await document.fonts.ready.`);
     if (depState.opts.map) rules.push(`For real maps/routes: NEVER draw AI-guessed maps—use accurate GeoJSON/Wikimedia SVG paths + animated stroke-dashoffset.`);
     if (depState.opts.realsfx) rules.push(`Audio: use real-sfx (~/.gemini/config/sfx_library, never synthesize) with --voice-safe --duck --snap-beats --target-lufs -14 + critique.py scoreboard (swap/drop mismatches via sheet.py).`);
@@ -679,7 +699,7 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     saveLocalState();
 
     return `Project Folder: ${folder}
-Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyle}
+Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}
 Existing Assets (✓): ${present.length ? present.join(' | ') : 'Auto-scan project folder'}
 Active Skills (follow their SKILL.md): ${Array.from(activeSkills).join(', ')}${audioMetricLine ? '\n' + audioMetricLine : ''}${resumeLine ? '\n' + resumeLine : ''}
 
