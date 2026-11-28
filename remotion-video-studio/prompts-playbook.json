@@ -140,5 +140,117 @@
       "স্মার্ট ডিভাইস মকআপ (ফোন/ল্যাপটপ ৩ডি টিল্ট ও অটো-স্ক্রোল)"
     ],
     "prompt": "গল্পের মেজাজ, সিনের পরিস্থিতি এবং নির্বাচিত স্টাইল বিশ্লেষণ করে project/motion-logic.json তৈরি করো।\\n১) প্রাসঙ্গিকতা যাচাই (Context Filter):\\n- যদি গল্প শান্ত/আবেগঘন হয়: টেক্সট পপ ও ক্যামেরা শেক স্বয়ংক্রিয়ভাবে বন্ধ রাখো (কেবল সফট সাবটাইটেল)।\\n- যদি কোনো অ্যাকশন, ড্রপ বা ক্লাইম্যাক্স সিন হয়: ঠিক সেই ফ্রেমে camera-shake (A=16px, 12 frames) ট্রিগার লক করো।\\n- যদি কোনো অ্যাপ/টেক/প্রডাক্ট দেখানো হয়: device-mockup (Phone / Laptop 3D) অন করো।\\n২) টোকেন সেভার ব্র্যাকেট টেক্সট:\\n- স্ক্রিপ্টের গুরুত্বপূর্ণ শব্দগুলোকে [ব্র্যাকেট] দিয়ে মার্ক করো (যেমন: 'আজকে আমরা দেখব [টারমাক্সে] কীভাবে [সিনেমাটিক ভিডিও] তৈরি করা যায়')। ইঞ্জিন স্বয়ংক্রিয়ভাবে স্প্রিং স্কেল, ব্র্যান্ড অ্যাকসেন্ট কালার এবং SVG স্ক্রিবল অ্যানিমেশন রেন্ডার করবে—কোনো জটিল কোড লিখতে হবে না।\\n৩) অ্যান্টি-বোরডম লেআউট ডিরেকশন:\\n- টানা ২টি সিনে একই জায়গায় টেক্সট রাখবে না (সিন ১: সেন্টার -> সিন ২: বাঁয়ে টেক্সট + ডানে ক্যারেক্টার)।\\n- সিনের শেষ উপাদানগুলোতে 0.08s স্ট্যাগারড এক্সিট সেট করো যাতে সব উপাদান একসাথে ভ্যানিশ না হয়।"
+  },
+  "w1a_rea_pacing": {
+    "title": "Worker 1A: REA ও পেসিং ব্লুপ্রিন্ট",
+    "role": "REA & Pacing Blueprint Specialist",
+    "tool": "rea-video",
+    "optional": true,
+    "output": "project/style-bible.json",
+    "prompt": "রেফারেন্স ভিডিও থেকে শুধুমাত্র গল্প বলার গতি, পেসিং, শট ট্রানজিশনের টাইমিং, টেনশন এবং ড্রামার 'ফ্লেভার ডেটা' বের করে project/style-bible.json-এ সেভ করো। যদি ইউজার কোনো নির্দিষ্ট/কাস্টম স্টাইল দেয়, তবে রেফারেন্সের আর্ট বাদ দিয়ে শুধু পেসিং ও ক্যামেরা মুভমেন্ট নাও।"
+  },
+  "w1b_viral_script": {
+    "title": "Worker 1B: ভাইরাল হুক ও স্ক্রিপ্ট",
+    "role": "Viral Producer & Script Writer",
+    "tool": "yt-viral + yt-script",
+    "optional": false,
+    "output": "project/script.md",
+    "prompt": "গল্পটিকে yt-viral ও yt-script (২১ হুক স্কোরিং) দিয়ে ডেটা-ড্রিভেন ভাইরাল স্ক্রিপ্টে রূপান্তর করো। প্রতি ১৫-২০ সেকেন্ডে ওপেন লুপ রেখে project/script.md-এ সেভ করো।"
+  },
+  "w1c_voice_srt": {
+    "title": "Worker 1C: ভয়েসওভার ও টাইম-সিঙ্কড SRT",
+    "role": "Voiceover TTS & Subtitles Synchronizer",
+    "tool": "Edge-TTS + Whisper/ASR",
+    "optional": false,
+    "output": "assets/audio/voiceover.mp3 & assets/audio/subtitles.srt",
+    "prompt": "project/script.md ও project/audio.md পড়ে প্রাকৃতিক ভয়েসওভার অডিও তৈরি করে assets/audio/voiceover.mp3-এ সেভ করো এবং প্রতিটি শব্দের নিখুঁত মিলিসেকেন্ড টাইমস্ট্যাম্প দিয়ে assets/audio/subtitles.srt তৈরি করে ডিস্কে সেভ করো।"
+  },
+  "w1d_beat_sync": {
+    "title": "Worker 1D: বিট-সিঙ্ক ও স্টোরিবোর্ড",
+    "role": "Beat-Sync & DeadAir Architect",
+    "tool": "beat-sync-editing + deadair.py",
+    "optional": false,
+    "output": "project/storyboard.json",
+    "prompt": "assets/audio/voiceover.mp3 ও assets/audio/subtitles.srt পড়ে deadair.py দিয়ে ডেড এয়ার বাদ দাও, ফ্রেম সংখ্যা Math.ceil(duration * 30) লক করো এবং সিন-বাই-সিন শট ও ক্যামেরা তালিকা দিয়ে project/storyboard.json তৈরি করো।"
+  },
+  "w2a_char_rig": {
+    "title": "Worker 2A: মেইন ক্যারেক্টার ও বোন-রিগ",
+    "role": "Character Rigging Specialist",
+    "tool": "Modular SVG / Rig",
+    "optional": false,
+    "output": "assets/chars/lead_char.svg & assets/chars/mouth_phonemes.svg",
+    "prompt": "ইউজারের নির্বাচিত মূল ভিজ্যুয়াল স্টাইলে মেইন ক্যারেক্টার ড্রয়িং ও বোন-রিগ তৈরি করো। প্রতিটি অ্যানিমেটেবল পার্টসের জন্য আলাদা <g id=\"...\"> (head, eyes, mouth, torso, arms) এবং RMS লিপ-সিঙ্ক মাউথ শেইপ দিয়ে assets/chars/ ফোল্ডারে সেভ করো।"
+  },
+  "w2b_scene_art": {
+    "title": "Worker 2B: সিন-বাই-সিন ভেক্টর এনভায়রনমেন্ট",
+    "role": "Scene Environment Vector Artist",
+    "tool": "Modular SVG + Canvas",
+    "optional": false,
+    "output": "assets/scenes/scene[ID].svg",
+    "prompt": "storyboard.json-এর প্রতিটি সিনের জন্য আলাদা ডেডিকেটেড হাই-ডিটেইল ভেক্টর ফাইল assets/scenes/scene[ID].svg তৈরি করো। প্রতিটি ফাইলে ৩টি স্পষ্ট ডেপথ লেয়ার (<g id=\"bg\">, <g id=\"mid\">, <g id=\"fg\">) এবং রিম-লাইটিং নিশ্চিত করো।"
+  },
+  "w2c_map_route": {
+    "title": "Worker 2C: রিয়েল GeoJSON ম্যাপ ও রুট",
+    "role": "Cartography / GeoJSON Specialist",
+    "tool": "GeoJSON + Wikimedia SVG",
+    "optional": true,
+    "output": "assets/maps/route_map.svg",
+    "prompt": "বাস্তব ভৌগোলিক GeoJSON / Wikimedia Commons SVG ব্যবহার করে নির্ভুল রুট অ্যারো, পিন ড্রপ ও অ্যানিমেটেড ক্যামেরা মুভমেন্ট তৈরি করে assets/maps/route_map.svg-এ সেভ করো।"
+  },
+  "w3a_engine_setup": {
+    "title": "Worker 3A: রেন্ডার ইঞ্জিন ও অ্যাসেট মাউন্ট",
+    "role": "Engine & Scene Assembler",
+    "tool": "Remotion / HTML5 Engine",
+    "optional": false,
+    "output": "src/scene.html & src/config.js",
+    "prompt": "src/scene.html তৈরি করো, অফলাইন বাংলা ফন্ট HindSiliguriFixed লোড করো এবং assets/ ফোল্ডারের ক্যারেক্টার ও সিনগুলো কম্পোজিশনে মাউন্ট করো।"
+  },
+  "w3b_typography_captions": {
+    "title": "Worker 3B: বাংলা টাইপোগ্রাফি ও SRT ক্যাপশন",
+    "role": "Bangla Typography & SRT Caption Engineer",
+    "tool": "bm-typography + SRT Parser",
+    "optional": false,
+    "output": "src/captions.js",
+    "prompt": "assets/audio/subtitles.srt পড়ে ওয়ার্ড-বাই-ওয়ার্ড হাইলাইটেড ক্যাপশন কোড করো। [ব্র্যাকেট] টেক্সটের জন্য অটো স্প্রিং স্কেল, টেক্সট গ্লো ও হ্যান্ড-ড্রন স্ক্রিবল আন্ডারলাইন যুক্ত করো।"
+  },
+  "w3c_motion_math": {
+    "title": "Worker 3C: ফ্রেম-পিওর মোশন ও ক্যামেরা ম্যাথ",
+    "role": "Deterministic Animation Math Specialist",
+    "tool": "Pure Math (setFrame)",
+    "optional": false,
+    "output": "src/animation_logic.js",
+    "prompt": "CSS transition বা setTimeout ছাড়া ১০০% গাণিতিক window.setFrame(frame) মোশন কোড করো। ক্যামেরা প্যারালাক্স ডেপথ, ড্যাম্পড হারমোনিক শেক ও আরএমএস লিপ-সিঙ্ক পরিচালনা করো।"
+  },
+  "w3d_qc_stills": {
+    "title": "Worker 3D: ৪-পয়েন্ট স্টিল QC ইন্সপেক্টর",
+    "role": "Still QC Inspector",
+    "tool": "verify + render stills",
+    "optional": false,
+    "output": "qc/still_*.png",
+    "prompt": "পুরো ভিডিও রেন্ডারের আগে ৪টি স্টিল ফ্রেম (Hook, Mid-scene, জটিল যুক্তবর্ণ ক্যাপশন, End transition) রেন্ডার করে qc/ ফোল্ডারে সেভ করো এবং ব্যবহারকারীকে দেখিয়ে ওকে নাও।"
+  },
+  "w4a_chunk_render": {
+    "title": "Worker 4A: ৩০-সেকেন্ড সেফ চ্যাঙ্ক রেন্ডার",
+    "role": "Native Chunks Renderer",
+    "tool": "Remotion CLI + ffmpeg",
+    "optional": false,
+    "output": "export/chunks/part*.mp4",
+    "prompt": "টারমাক্সে ফোন অতিরিক্ত গরম হওয়া ও ওওএম ক্র্যাশ এড়াতে ৩০-সেকেন্ডের নিরাপদ চ্যাঙ্কে রেন্ডার করো এবং ffmpeg concat (-c copy) দিয়ে মার্জ করো।"
+  },
+  "w4b_sfx_master": {
+    "title": "Worker 4B: real-sfx সাউন্ড মিক্স ও মাস্টারিং",
+    "role": "Sound Design & Loudness Master",
+    "tool": "real-sfx mix.py",
+    "optional": false,
+    "output": "export/output_final.mp4 & assets/audio/audio_master.wav",
+    "prompt": "real-sfx লাইব্রেরি থেকে সাউন্ড সিঙ্ক করো, ডায়লগের সময় বিজিএম অটো-ডাক করো এবং -14 LUFS ইউটিউব স্ট্যান্ডার্ডে ফাইনাল অডিও মার্জ করে export/output_final.mp4 তৈরি করো।"
+  },
+  "w4c_publish_pack": {
+    "title": "Worker 4C: ভাইরাল প্যাকেজিং ও পাবলিশ প্যাক",
+    "role": "Viral Packaging & CTR Strategist",
+    "tool": "yt-package + chapters.py",
+    "optional": false,
+    "output": "export/publish_pack.md",
+    "prompt": "৩টি থাম্বনেইল ব্রিফ, ৫টি হাই-সিটিআর টাইটেল এবং ফ্রেম-অ্যাকিউরেট ইউটিউব চ্যাপ্টার তৈরি করে export/publish_pack.md ফাইলে সেভ করো।"
   }
 }

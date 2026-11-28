@@ -670,13 +670,27 @@
 
     let execBlock = '';
     if (depState.execMode === 'subagent') {
-      execBlock = `Execution Mode (FORCED Subagent Team — Director + 4 Fresh-Context Specialists):
-You are ONLY the lightweight Director. DO NOT run heavy work inside your own context. Each subagent MUST read its assigned full Mind-Map Master Prompts from ${PLAYBOOK} inside its own fresh context, save outputs to ${folder}/project/, and reply ONLY with file paths + a 5-line summary (never edit the same file concurrently):
-1. First ask me any missing decisions with options.
-2. Subagent 1 (Research, Script & Beat-Sync): Read playbook keys [${s1Keys.join(', ')}] -> locks script.md & storyboard.json. (Micro-split allowed: Can spawn sub-subagents for Script vs Beat-Sync so research never pollutes storyboard context).
-3. Subagent 2 (Art & Asset Coordinator): Read playbook keys [${s2Keys.join(', ')}]. Spawns lightweight parallel workers per missing element (Worker 2A for Character Rig, Worker 2B for Vehicle/3D Prop, Worker 2C for Background/Map) -> updates assets-map.json.
-4. Subagent 3 (Motion & Still QC): Read playbook keys [${s3Keys.join(', ')}] -> code remotion-video-studio src/scene.html -> render 4 keyframe PNG stills (Hook, Mid, Bangla Conjunct Caption, Transition/End) -> show me the 4 PNGs & wait for my OK.
-5. Subagent 4 (Final Render, Audio & Viral Pack): Read playbook keys [${s4Keys.join(', ')}] -> render final output.mp4 (30s chunks if >60s) + real-sfx critique scoreboard + yt-package/chapters publish pack.`;
+      execBlock = `Execution Mode (Hybrid Multi-Tier Subagents + Deterministic Disk Orchestrator):
+You are ONLY the lightweight Executive Director. DO NOT run heavy work inside your own context.
+Step 0: Run "python3 ~/remotion-studio/scripts/orchestrator.py init ${folder}" to ensure complete folder skeleton (project, assets/audio, assets/chars, assets/scenes, assets/maps, src, qc, export).
+Step 1 - Subagent 1 (Script, Audio & Rhythm Lead):
+  - Worker 1A (playbook 'w1a_rea_pacing') -> project/style-bible.json
+  - Worker 1B (playbook 'w1b_viral_script') -> project/script.md
+  - Worker 1C (playbook 'w1c_voice_srt') -> assets/audio/voiceover.mp3 & subtitles.srt
+  - Worker 1D (playbook 'w1d_beat_sync') -> project/storyboard.json
+Step 2 - Subagent 2 (Art & Asset Director — Zero Missing Scenes):
+  - Worker 2A: Spawns dedicated subagent per main character (playbook 'w2a_char_rig') -> saves to assets/chars/
+  - Worker 2B: Spawns dedicated subagent for EVERY scene in storyboard.json (playbook 'w2b_scene_art') -> saves to assets/scenes/scene[ID].svg
+  - Worker 2C: Cartography (playbook 'w2c_map_route') -> saves to assets/maps/
+  - Subagent 2 registers each asset via "python3 ~/remotion-studio/scripts/orchestrator.py register-asset ${folder} --type <type> --id <id> --path <rel_path>".
+Step 3 - Subagent 3 (Motion & QC Lead):
+  - Worker 3A (playbook 'w3a_engine_setup') + 3B ('w3b_typography_captions') + 3C ('w3c_motion_math') -> src/
+  - Worker 3D (playbook 'w3d_qc_stills') -> renders 4 PNGs (Hook, Mid, Bangla Caption, End) to qc/ & halts for my OK.
+Step 4 - Subagent 4 (Render, Audio & Viral Pack):
+  - Worker 4A ('w4a_chunk_render') -> 30s chunks to export/chunks/
+  - Worker 4B ('w4b_sfx_master') -> real-sfx audio to export/output_final.mp4 & assets/audio/audio_master.wav
+  - Worker 4C ('w4c_publish_pack') -> export/publish_pack.md
+  - Runs "python3 ~/remotion-studio/scripts/orchestrator.py verify-disk ${folder}" to guarantee 100% disk persistence with zero missing files!`;
     } else if (depState.execMode === 'jarvis') {
       execBlock = `Execution Mode (Jarvis / Pre-Split 4-Phase "Next" Pipeline — Zero Context Rot):
 Execute ONE phase at a time. At the start of each phase, read its full Mind-Map Master Prompts from ${PLAYBOOK}, save all outputs + ${folder}/project/handoff.json, then STOP and report "PHASE_X_DONE — reply 'Next'":
