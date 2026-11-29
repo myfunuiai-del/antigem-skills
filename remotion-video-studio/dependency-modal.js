@@ -563,21 +563,44 @@
 
     const lowerCorpus = contextCorpus.toLowerCase();
     const hasBangla = /[\u0980-\u09FF]/.test(contextCorpus);
+    const isShorts = format.includes('Reels') || format.includes('Shorts') || format.includes('9:16');
 
-    // 1. Derive folder slug from actual topic/story/file content (No hardcoded 'my-video'!)
-    let derivedSlug = '';
-    if (topicInput) {
-      derivedSlug = topicInput.slice(0, 30).trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-|-$/g, '');
-    } else if (storyText) {
-      const firstPhrase = storyText.split(/[\n.!?]/)[0] || '';
-      derivedSlug = firstPhrase.slice(0, 30).trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-|-$/g, '');
-    } else if (f.srt.names && f.srt.names.length > 0) {
-      derivedSlug = f.srt.names[0].replace(/\.[^/.]+$/, '').replace(/[^a-z0-9\u0980-\u09FF]+/g, '-');
-    } else if (f.voice.names && f.voice.names.length > 0) {
-      derivedSlug = f.voice.names[0].replace(/\.[^/.]+$/, '').replace(/[^a-z0-9\u0980-\u09FF]+/g, '-');
+    // 1. Safe ASCII Slugifier for Linux/Termux Shells (Auto-converts Bengali terms to safe ASCII paths)
+    function toSafeAsciiSlug(text) {
+      if (!text) return '';
+      const banglaMap = {
+        'বন্দুক': 'gun', 'যুদ্ধ': 'fight', 'চীন': 'china', 'জাপান': 'japan',
+        'বাংলাদেশ': 'bangladesh', 'ইতিহাস': 'history', 'টারমাক্স': 'termux',
+        'রহস্য': 'mystery', 'টাকা': 'money', 'কোডিং': 'coding', 'গল্প': 'story',
+        'রোবট': 'robot', 'একাত্তর': '1971', 'রাজা': 'king', 'খুন': 'crime',
+        'পুলিশ': 'police', 'ডাকাত': 'bandit', 'কাউবয়': 'cowboy'
+      };
+      let s = text.trim();
+      for (const [bn, en] of Object.entries(banglaMap)) {
+        s = s.replace(new RegExp(bn, 'gi'), en);
+      }
+      s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return s || 'short-proj-' + Math.random().toString(36).substring(2, 7);
     }
 
-    const folder = folderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
+    let cleanFolderInput = folderInput;
+    if (cleanFolderInput && /[\u0980-\u09FF]/.test(cleanFolderInput)) {
+      cleanFolderInput = cleanFolderInput.replace(/[^\/]+$/, (match) => toSafeAsciiSlug(match));
+    }
+
+    let derivedSlug = '';
+    if (topicInput) {
+      derivedSlug = toSafeAsciiSlug(topicInput);
+    } else if (storyText) {
+      const firstPhrase = storyText.split(/[\n.!?]/)[0] || '';
+      derivedSlug = toSafeAsciiSlug(firstPhrase.slice(0, 30));
+    } else if (f.srt.names && f.srt.names.length > 0) {
+      derivedSlug = toSafeAsciiSlug(f.srt.names[0].replace(/\.[^/.]+$/, ''));
+    } else if (f.voice.names && f.voice.names.length > 0) {
+      derivedSlug = toSafeAsciiSlug(f.voice.names[0].replace(/\.[^/.]+$/, ''));
+    }
+
+    const folder = cleanFolderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
 
     // 2. Derive dynamic visual style from narrative content & genre (Zero hardcoded style!)
     let inferredStyle = '';
@@ -683,8 +706,13 @@
     const hasAudioMd = f.voice.names.some(n => n.toLowerCase() === 'audio.md') || f.srt.names.some(n => n.toLowerCase() === 'audio.md');
     if (hasAudioMd) present.push(`Audio Tone Spec: audio.md`);
 
-    // Active Skills (Only include skills that are actively needed!)
-    const activeSkills = new Set(['remotion-video-studio', 'svg-generator', 'beat-sync-editing', 'yt-package', 'yt-chapters']);
+    // Active Skills (Format-Aware: Shorts vs 16:9 Long)
+    const activeSkills = new Set(['remotion-video-studio', 'svg-generator', 'beat-sync-editing', 'yt-package']);
+    if (!isShorts) {
+      activeSkills.add('yt-chapters');
+    } else {
+      activeSkills.add('yt-shorts');
+    }
     if (chosenAnimSkill) activeSkills.add(chosenAnimSkill);
     if ((f.refVideo.found || refUrl) && !f.reaStyle.found) activeSkills.add('rea-video');
     if (depState.storyMode === 'topic' || (depState.storyMode === 'story' && !f.storyboard.found)) {
@@ -693,7 +721,6 @@
     }
     if (f.srt.found) activeSkills.add('yt-edit');
     if (depState.opts.realsfx) activeSkills.add('real-sfx');
-    if (depState.opts.shorts) activeSkills.add('yt-shorts');
 
     // Core Guardrails (Dynamically triggered by actual narrative content!)
     const rules = [];
@@ -705,9 +732,14 @@
       `Reusable Style Assets & Skill Check (ZERO-TOKEN REUSE): Check ~/remotion-studio/animation-assets/<style>/modules/ (e.g. lighting.js, water.js, foliage.js, camera-drone.js) BEFORE writing raw code from scratch. If an asset module or animation skill is missing, construct/register it modularly into ~/remotion-studio/animation-assets/<style>/modules/<element>.js or the skills directory upon first run so future scenes reuse it with zero duplicate token waste.`,
       `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scenes/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
       `Visual Consistency across Scenes: Core characters, vehicles (e.g. bus, train, car) and props MUST preserve their identity (matching livery/color palette, proportion, and details) across all cut scenes unless a deliberate story change is requested.`,
-      `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`,
-      `For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`
+      `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`
     );
+
+    if (!isShorts) {
+      rules.push(`For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`);
+    } else {
+      rules.push(`Shorts Retention Guard: Code seamless start/end audio-visual loop and rapid 0.5s visual hook so viewers rewatch the Short.`);
+    }
 
     const hasMapInText = /(চীন|জাপান|ভারত|পাকিস্তান|আমেরিকা|ঢাকা|লন্ডন|সীমান্ত|নদী|ম্যাপ|রুট|দেশ|map|route|border|country|ocean|sea|pacific)/i.test(lowerCorpus);
     const needBanglaFont = depState.opts.banglaFont || lang.includes('Bangla') || hasBangla;
@@ -730,6 +762,10 @@
     s4Keys.push('pack');
     if (depState.opts.shorts) s4Keys.push('pack_shorts');
 
+    const packTask = isShorts
+      ? `Worker 4C ('w4c_publish_pack') -> export/publish_pack.md (Shorts seamless audio loop, viral hook, CTR title & pinned comment)`
+      : `Worker 4C ('w4c_publish_pack') -> export/publish_pack.md (3 title/thumb pairs, chapters.py timestamps, SEO tags)`;
+
     let execBlock = '';
     if (depState.execMode === 'subagent') {
       execBlock = `Execution Mode (Hybrid Multi-Tier Subagents + Deterministic Disk Orchestrator):
@@ -751,7 +787,7 @@ Step 3 - Subagent 3 (Motion & QC Lead):
 Step 4 - Subagent 4 (Render, Audio & Viral Pack):
   - Worker 4A ('w4a_chunk_render') -> 30s chunks to export/chunks/
   - Worker 4B ('w4b_sfx_master') -> real-sfx audio to export/output_final.mp4 & assets/audio/audio_master.wav
-  - Worker 4C ('w4c_publish_pack') -> export/publish_pack.md
+  - ${packTask}
   - Runs "python3 ~/remotion-studio/scripts/orchestrator.py verify-disk ${folder}" to guarantee 100% disk persistence with zero missing files!`;
     } else if (depState.execMode === 'jarvis') {
       execBlock = `Execution Mode (Jarvis / Pre-Split 4-Phase "Next" Pipeline — Zero Context Rot):
@@ -789,6 +825,11 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
       primaryClue = `Genre / Folder Context: "${genreVal}" (${folder})`;
     }
 
+    const isBroadTopic = Boolean(topicInput && !storyText && topicInput.trim().split(/\s+/).length <= 3);
+    const broadTopicWarning = isBroadTopic
+      ? `\nTopic Clarification Guard: Topic "${topicInput}" is broad. Subagent 1/Director MUST present 2-3 specific narrative angle options (with reference video context) and lock user choice before drafting script.md (e.g. Option A: Classic Western/Cowboy comic standoff parody vs Option B: Historical documentary shootout case study).`
+      : '';
+
     saveLocalState();
 
     const sections = [];
@@ -796,7 +837,7 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     headerLines.push(`Project Folder: ${folder}`);
     headerLines.push(`Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}`);
     headerLines.push(`Primary Signal (First Clue): ${primaryClue}`);
-    headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before spawning subagents.`);
+    headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before spawning subagents.${broadTopicWarning}`);
     if (present.length > 0) {
       headerLines.push(`Existing Assets (✓): ${present.join(' | ')}`);
     }
