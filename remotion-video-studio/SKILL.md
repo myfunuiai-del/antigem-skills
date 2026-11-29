@@ -44,7 +44,7 @@ cd "$HOME/remotion-studio" && node render-remotion.mjs TestVideo out/output.mp4
 ```
 
 ### Mode 2 (Lightweight Fallback): Direct HTML + Puppeteer + FFmpeg
-1. Edit `$HOME/remotion-studio/src/scene.html` (frame-pure via `window.setFrame(frame)`, no CSS `@keyframes`/`transition`).
+1. Edit `$HOME/remotion-studio/src/scene.html` (frame-pure via `window.setFrame(frame)`, and always expose `window.TOTAL_FRAMES` & `window.FPS`, no CSS `@keyframes`/`transition`).
    - **Bangla Font (Offline Pre-Installed):** Use `HindSiliguriFixed-{Light,Regular,Medium,SemiBold,Bold}.ttf` from `../fonts/` (also in `~/.local/share/fonts/`) and `await document.fonts.ready`.
 2. Run:
 ```bash
