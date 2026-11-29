@@ -287,7 +287,7 @@
     if (e.target === modal) closePlayer();
   });
 
-  // Fullscreen / True Theatre Viewport Toggle (Reparents media outside transformed modal)
+  // Fullscreen / True Theatre Viewport Toggle (Pure CSS overlay, zero intrusive browser toasts!)
   function toggleFullscreen(forceState) {
     const next = typeof forceState === 'boolean' ? forceState : !isExpanded;
     if (next === isExpanded) return;
@@ -304,13 +304,6 @@
       expandBtn.textContent = '⤓';
       try { localStorage.setItem(STATE_KEY_FULLSCREEN, '1'); } catch {}
       pushHistoryState('player_fullscreen');
-
-      // Request browser fullscreen if supported
-      try {
-        if (!document.fullscreenElement && theatreOverlay.requestFullscreen) {
-          theatreOverlay.requestFullscreen().catch(() => {});
-        }
-      } catch {}
     } else {
       // Reparent iframeWrap back into spViewportCard
       viewportCard.insertBefore(iframeWrap, viewportCard.firstChild);
@@ -318,13 +311,6 @@
       expandBtn.classList.remove('active');
       expandBtn.textContent = '⛶';
       try { localStorage.removeItem(STATE_KEY_FULLSCREEN); } catch {}
-
-      // Exit browser fullscreen if active
-      try {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      } catch {}
     }
   }
 
@@ -349,7 +335,6 @@
     // 2. If player modal is open, first back closes the player modal and returns to Home!
     if (modal.classList.contains('open')) {
       closePlayer();
-      showToast('হোমে ফিরে এসেছেন');
       return;
     }
 
@@ -361,14 +346,12 @@
       return;
     }
 
-    // 4. Double Back Guard on Home (Prevent accidental app exit)
+    // 4. Double Back Guard on Home
     const now = Date.now();
     if (now - lastBackPressTime < 2200) {
-      // Confirmed double tap - return home or allow browser exit
       window.location.href = '/video-workflow-mindmap.html';
     } else {
       lastBackPressTime = now;
-      showToast('হোমে রয়েছেন। বের হতে আবার ব্যাক চাপুন');
       pushHistoryState('home_guard');
     }
   });
