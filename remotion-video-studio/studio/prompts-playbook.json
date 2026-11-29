@@ -53,7 +53,7 @@
     "role": "Visual & Art Director",
     "tool": "rea-video + Style JSON",
     "optional": true,
-    "prompt": "এই রেফারেন্স ভিডিওতে rea koro (অথবা রেফারেন্স ছাড়াই নতুন স্টাইল বানাও) এবং একসাথেই স্থায়ী ফাইল project/style-bible.json তৈরি ও সেভ করো!\n১) কাজ শুরুর আগে অপশন দিয়ে ফোর্স করে জেনে নাও: টাইমরেঞ্জ (যেমন প্রথম ১৫ সেকেন্ড), ফরম্যাট (16:9 YouTube / 9:16 Reels-Shorts / দুটোই), আর্ট স্টাইল (Cardboard / Claymation / Painting / Editorial Collage / 2D / 3D) এবং কালার মুড।\n২) রেফারেন্স থেকে HEX কালার, ক্যামেরা মুভমেন্ট, লাইটিংয়ের দিক, কাট পেসিং ও টেক্সচার বের করো।\n৩) সব ডেটা project/style-bible.json-এ লক করো—যেখানে বাধ্যতামূলকভাবে থাকবে: palette (HEX), typography (অফলাইন বাংলা ফন্ট: ~/remotion-studio/fonts/HindSiliguriFixed-*.ttf + stroke/shadow), lightingDirection, textureRules, springConfig (damping/stiffness) এবং 16:9 / 9:16 safeZones (px)।"
+    "prompt": "এই রেফারেন্স ভিডিওতে rea koro (অথবা রেফারেন্স ছাড়াই নতুন স্টাইল বানাও) এবং একসাথেই স্থায়ী ফাইল project/style-bible.json তৈরি ও সেভ করো!\n১) আর্ট স্টাইল বনাম REA ফ্লেভার রুল (STRICT): যদি ইউজার কোনো কাস্টম স্কিল বা নির্দিষ্ট অ্যানিমেশন স্টাইল (যেমন: puppet-skill, origami-skill, claymation, stickman ইত্যাদি) উল্লেখ করে, তবে সেই স্টাইলটিই হবে project/style-bible.json-এর ১০০% মেইন ভিজ্যুয়াল আর্ট। সেক্ষেত্রে রেফারেন্স ভিডিও থেকে শুধুমাত্র পেসিং, রিদম, শট টাইমিং, টেনশন ও সিন ট্রানজিশনের 'ফ্লেভার ডেটা' নেবে—রেফারেন্সের ভিজ্যুয়াল আর্ট কপি করবে না! শুধুমাত্র যখন এককভাবে 'রেফারেন্স ভিডিও অনুযায়ী (rea-video)' আর্ট স্টাইল বলা হবে, কেবল তখনই রেফারেন্সের হুবহু আর্ট/3D লুক কপি করবে।\n২) কাজ শুরুর আগে অপশন দিয়ে ফোর্স করে জেনে নাও: টাইমরেঞ্জ (যেমন প্রথম ১৫ সেকেন্ড), ফরম্যাট (16:9 YouTube / 9:16 Reels-Shorts / দুটোই), আর্ট স্টাইল এবং কালার মুড।\n৩) রেফারেন্স ও সিলেক্টেড স্টাইল সমন্বয় করে HEX কালার, ক্যামেরা মুভমেন্ট, লাইটিংয়ের দিক, কাট পেসিং ও টেক্সচার বের করো।\n৪) সব ডেটা project/style-bible.json-এ লক করো—যেখানে বাধ্যতামূলকভাবে থাকবে: palette (HEX), typography (অফলাইন বাংলা ফন্ট: ~/remotion-studio/fonts/HindSiliguriFixed-*.ttf + stroke/shadow), lightingDirection, textureRules, springConfig (damping/stiffness) এবং 16:9 / 9:16 safeZones (px)।"
   },
   "script": {
     "title": "২. ভাইরাল রিসার্চ, স্ক্রিপ্ট ও অডিট",
@@ -105,13 +105,14 @@
     "prompt": "project/style-bible.json, project/storyboard.json ও project/assets-map.json পড়ে remotion-video-studio-এর src/scene.html-এ প্রতিটি মডিউলার `assets/scene*.svg` মাউন্ট/ইনলাইন করে সত্যিকারের পার্ট-বাই-পার্ট সিনেমাটিক অ্যানিমেশন ও ক্যাপশন কোড করো।\nকঠোর টেকনিক্যাল নিয়ম (Negative Constraints):\n১) Frame-Pure Math: কখনোই CSS @keyframes, CSS transition বা setTimeout ব্যবহার করবে না—১০০% অ্যানিমেশন গাণিতিকভাবে শুধু window.setFrame(frame) দিয়ে চলবে!\n২) পার্ট-বাই-পার্ট লাইভ অ্যানিমেশন: শুধু জুম-প্যান স্লাইডশো নয়—প্রতিটি SVG-এর `<g id=\"...\">` লেয়ার আলাদাভাবে অ্যানিমেট করো (RMS অডিও লিপ-সিঙ্ক মাউথ, ন্যাচারাল আই-ব্লিঙ্ক, হাত/প্রপস নড়াচড়া, BG/MID/FG ডেপথ প্যারালাক্স এবং spring physics কাট/এন্ট্রান্স)।\n৩) অফলাইন বাংলা ফন্ট ও ইমেজ গার্ড: ~/remotion-studio/fonts/ ফোল্ডারের HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf @font-face দিয়ে লোড করো এবং window.readyPromise রাখো যাতে document.fonts.ready ও সব অ্যাসেট লোড হওয়ার আগে কোনো ফ্রেম রেন্ডার না হয়।\n৪) ফিনিশিং: .srt অনুযায়ী safeZones-এর ভেতরে ওয়ার্ড-বাই-ওয়ার্ড হাইলাইটেড ক্যাপশন, ফ্লোটিং ডাস্ট পার্টিকেল এবং হালকা ভিনিয়েট যোগ করো।"
   },
   "qc_render": {
-    "title": "৭. ৪-পয়েন্ট স্টিল QC → ফাইনাল রেন্ডার",
-    "role": "QC & Render Engineer",
-    "tool": "verify + render.mjs",
+    "title": "৭. ৪-পয়েন্ট স্টিল QC ও লাইভ স্টুডিও প্লেয়ার হ্যান্ড-অফ",
+    "role": "QC & Live Player Handoff Specialist",
+    "tool": "verify + Live Studio Player",
     "optional": false,
-    "prompt": "২-ধাপের সেফ রেন্ডার চালাও (প্রথমে QC অডিট, তারপর আমার OK পেলে ফাইনাল রেন্ডার):\nধাপ ক (৪-পয়েন্ট স্টিল QC): পুরো ভিডিও রেন্ডার করার আগে ৪ ধরনের স্টিল PNG রেন্ডার করে আমাকে চ্যাটে দেখাও—১) Frame 15 (Hook), ২) প্রতিটি সিনের মাঝখানের ১টি ফ্রেম, ৩) সবচেয়ে বড় বাংলা যুক্তবর্ণ ক্যাপশন ফ্রেম, এবং ৪) ট্রানজিশন ও শেষ ফ্রেম। নিজেও অডিট করে জানাও বাংলা যুক্তবর্ণ, ছবি ও safeZones ঠিক আছে কিনা।\nধাপ খ (ফাইনাল রেন্ডার — আমার OK পাওয়ার পর): অপশন দিয়ে রেজোলিউশন জেনে নাও (1920x1080 16:9 / 1080x1920 9:16 / 720p Preview)। তারপর ffprobe দিয়ে অডিওর এক্স্যাক্ট ডিউরেশন নিয়ে render.mjs-এ TOTAL_FRAMES = Math.ceil(audioDuration * FPS) ও Promise.all([document.fonts.ready, window.readyPromise]) সেট করে CRF 18, yuv420p ও -c:a aac -b:a 192k -shortest দিয়ে ফাইনাল output.mp4 রেন্ডার করো।\\nধাপ গ (প্রজেক্ট আর্কাইভ ও ডেলিভারি লিংক):\\nফাইনাল রেন্ডার শেষ হওয়া মাত্র output.mp4 ফাইলটি $HOME/remotion-studio/projects/<project-slug>/export/<project-slug>.mp4 হিসেবে কপি করো এবং চ্যাটের শেষ উত্তরে প্রজেক্ট ফোল্ডার ও ভিডিও ফাইলের ক্লিকযোগ্য file:// লিংক দাও।",
+    "prompt": "কঠোর জিরো-অটো-রেন্ডার নিয়ম (MANDATORY ZERO AUTO RENDER):\nকোনো অবস্থাতেই নিজে থেকে সরাসরি পুরো MP4 ভিডিও রেন্ডার করবে না! মোবাইল/টারমাক্সে অপ্রয়োজনীয় CPU/GPU অপচয় ও অতিরিক্ত গরম হওয়া রোধে সব রেন্ডারিং ব্যবহারকারীর লাইভ প্লেয়ার রিভিউয়ের পর হবে।\nধাপ ক (৪-পয়েন্ট স্টিল QC): পুরো ভিডিও রেন্ডারের আগে ৪ ধরনের স্টিল PNG রেন্ডার করে চ্যাটে দেখাও—১) Frame 15 (Hook), ২) প্রতিটি সিনের মাঝখানের ১টি ফ্রেম, ৩) সবচেয়ে বড় বাংলা যুক্তবর্ণ ক্যাপশন ফ্রেম, এবং ৪) ট্রানজিশন ও শেষ ফ্রেম।\nধাপ খ (লাইভ স্টুডিও প্লেয়ার লিঙ্ক প্রদান): src/scene.html ও অডিও ফাইল প্রস্তুত করে চ্যাটের শেষে সরাসরি ক্লিকযোগ্য লাইভ প্লেয়ারের লিঙ্ক দাও:\n👉 [🎬 স্টুডিও লাইভ প্লেয়ারে প্রিভিউ দেখুন](http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1)\nব্যবহারকারী প্লেয়ারে গিয়ে রিয়েল-টাইম প্রিভিউ, অডিও ব্যালেন্স (ভয়েস/BGM/SFX সোলো) এবং ড্র্যাগ স্ক্রাবিং চেক করবেন। ব্যবহারকারী সন্তুষ্ট হলে প্লেয়ার থেকেই ১-ক্লিকে GPU রেন্ডার করবেন, অথবা কোনো ফ্রেম/চরিত্র পরিবর্তনের নির্দেশনা দেবেন।",
     "points": [
-      "রেন্ডার হওয়া ফাইনাল MP4 ভিডিও ফাইলটি $HOME/remotion-studio/projects/<project-slug>/export/ ফোল্ডারে কপি করে রাখা এবং চ্যাটে ক্লিকযোগ্য file:// লিংক দেওয়া।"
+      "নিজে থেকে কোনো MP4 ভিডিও রেন্ডার না করে src/scene.html ও অডিও ফাইল প্রস্তুত রাখা।",
+      "চ্যাটে সরাসরি লাইভ স্টুডিও প্লেয়ারের ক্লিকযোগ্য লিঙ্ক দেওয়া: http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1"
     ]
   },
   "pack": {
@@ -140,5 +141,117 @@
       "স্মার্ট ডিভাইস মকআপ (ফোন/ল্যাপটপ ৩ডি টিল্ট ও অটো-স্ক্রোল)"
     ],
     "prompt": "গল্পের মেজাজ, সিনের পরিস্থিতি এবং নির্বাচিত স্টাইল বিশ্লেষণ করে project/motion-logic.json তৈরি করো।\\n১) প্রাসঙ্গিকতা যাচাই (Context Filter):\\n- যদি গল্প শান্ত/আবেগঘন হয়: টেক্সট পপ ও ক্যামেরা শেক স্বয়ংক্রিয়ভাবে বন্ধ রাখো (কেবল সফট সাবটাইটেল)।\\n- যদি কোনো অ্যাকশন, ড্রপ বা ক্লাইম্যাক্স সিন হয়: ঠিক সেই ফ্রেমে camera-shake (A=16px, 12 frames) ট্রিগার লক করো।\\n- যদি কোনো অ্যাপ/টেক/প্রডাক্ট দেখানো হয়: device-mockup (Phone / Laptop 3D) অন করো।\\n২) টোকেন সেভার ব্র্যাকেট টেক্সট:\\n- স্ক্রিপ্টের গুরুত্বপূর্ণ শব্দগুলোকে [ব্র্যাকেট] দিয়ে মার্ক করো (যেমন: 'আজকে আমরা দেখব [টারমাক্সে] কীভাবে [সিনেমাটিক ভিডিও] তৈরি করা যায়')। ইঞ্জিন স্বয়ংক্রিয়ভাবে স্প্রিং স্কেল, ব্র্যান্ড অ্যাকসেন্ট কালার এবং SVG স্ক্রিবল অ্যানিমেশন রেন্ডার করবে—কোনো জটিল কোড লিখতে হবে না।\\n৩) অ্যান্টি-বোরডম লেআউট ডিরেকশন:\\n- টানা ২টি সিনে একই জায়গায় টেক্সট রাখবে না (সিন ১: সেন্টার -> সিন ২: বাঁয়ে টেক্সট + ডানে ক্যারেক্টার)।\\n- সিনের শেষ উপাদানগুলোতে 0.08s স্ট্যাগারড এক্সিট সেট করো যাতে সব উপাদান একসাথে ভ্যানিশ না হয়।"
+  },
+  "w1a_rea_pacing": {
+    "title": "Worker 1A: REA ও পেসিং ব্লুপ্রিন্ট",
+    "role": "REA & Pacing Blueprint Specialist",
+    "tool": "rea-video",
+    "optional": true,
+    "output": "project/style-bible.json",
+    "prompt": "রেফারেন্স ভিডিও থেকে শুধুমাত্র গল্প বলার গতি, পেসিং, শট ট্রানজিশনের টাইমিং, টেনশন এবং ড্রামার 'ফ্লেভার ডেটা' বের করে project/style-bible.json-এ সেভ করো। যদি ইউজার কোনো নির্দিষ্ট/কাস্টম স্টাইল দেয়, তবে রেফারেন্সের আর্ট বাদ দিয়ে শুধু পেসিং ও ক্যামেরা মুভমেন্ট নাও।"
+  },
+  "w1b_viral_script": {
+    "title": "Worker 1B: ভাইরাল হুক ও স্ক্রিপ্ট",
+    "role": "Viral Producer & Script Writer",
+    "tool": "yt-viral + yt-script",
+    "optional": false,
+    "output": "project/script.md",
+    "prompt": "গল্প বা টপিকটিকে yt-viral ও yt-script দিয়ে ১০০% ডেটা-ড্রিভেন ভাইরাল স্ক্রিপ্টে রূপান্তর করো—অনুমান করে কিছু লিখবে না!\n১) লাইভ YouTube Outlier রিসার্চ: কি-ওয়ার্ড নিয়ে YouTube-এ সাম্প্রতিক সেরা ভিডিওগুলো স্ক্যান করো এবং ~/.gemini/config/skills/yt-viral/swipe.py --min 2.0 চালিয়ে ২x+ Outlier ভিডিও ও ভাইরাল কন্টেন্ট গ্যাপ বের করো।\n২) টপিক মোড গার্ড: যদি সরাসরি গল্প পেস্ট করা না থাকে, তবে ইউটিউব রিসার্চ থেকে প্রাপ্ত সেরা ৩টি ডেটা-ব্যাকড ন্যারেশন অ্যাঙ্গেল অপশন আমাকে চ্যাটে দেখাও এবং আমার পছন্দ নিশ্চিত করো।\n৩) ২১ হুক ফর্মুলা ও স্কোরিং: ~/.gemini/config/skills/yt-script/hooks.json থেকে প্রথম ৩ সেকেন্ডের ৫টি হুক ড্রাফট করে hookscore.py দিয়ে স্কোর করো এবং সেরাটা নাও।\n৪) কনটেক্সট-সচেতন কথ্য বাংলা উচ্চারণ নিয়ম: সাধারণ বা 'তুমি' সংলাপে কথ্য ক্রিয়াপদে 'ও-কার' দেবে (যেমন: দেখো, বলো, চলো, করতো, যেতো, হতো, লাগতো, করবো, যাবো)। কিন্তু 'তুই/তোরা' বা আঞ্চলিক সংলাপে (যেমন: 'এই শোন, তোর ওই পিরিত আমাগো লাগব না', 'তুই দেখ') কথ্য ভাব ও স্লাং বজায় রাখতে ক্রিয়ামূল অবিকৃত রাখবে। বিশেষ্য বা বিশেষণ পদ (যেমন: শেষ, কাজ, দেশ, রাত, পথ) সবসময় হসন্তান্ত থাকবে।\n৫) রিরাইট ও সেভ: প্রতি ১৫-২০ সেকেন্ডে একটি Re-Hook ও ওপেন লুপ রেখে রিটেনশন-অডিটেড স্ক্রিপ্ট project/script.md-এ সেভ করো।"
+  },
+  "w1c_voice_srt": {
+    "title": "Worker 1C: ভয়েসওভার ও টাইম-সিঙ্কড SRT",
+    "role": "Voiceover TTS & Subtitles Synchronizer",
+    "tool": "Edge-TTS + Whisper/ASR",
+    "optional": false,
+    "output": "assets/audio/voiceover.mp3 & assets/audio/subtitles.srt",
+    "prompt": "ভয়েসওভার ও টাইম-সিঙ্কড সাবটাইটেল তৈরি করো। কঠোর নিয়ম (STRICT PIPELINE ORDER): যদি TTS দিয়ে নতুন ভয়েস বানাতে হয়, তবে আগে স্ক্রিপ্ট থেকে সঠিক বানান ও কথ্য উচ্চারণসহ assets/audio/subtitles.srt ফাইল তৈরি/ফিক্স করে নাও, তারপর সেই ফিক্সড SRT/টেক্সট দিয়ে Edge-TTS বা voice_engine.py চালিয়ে assets/audio/voiceover.mp3 তৈরি করো। এতে অডিও ও সাবটাইটেল ১০০% সিঙ্কে থাকবে এবং কোনো রোবটিক বা ভুল উচ্চারণ হবে না।"
+  },
+  "w1d_beat_sync": {
+    "title": "Worker 1D: বিট-সিঙ্ক ও স্টোরিবোর্ড",
+    "role": "Beat-Sync & DeadAir Architect",
+    "tool": "beat-sync-editing + deadair.py",
+    "optional": false,
+    "output": "project/storyboard.json",
+    "prompt": "assets/audio/voiceover.mp3 ও assets/audio/subtitles.srt পড়ে deadair.py দিয়ে ডেড এয়ার বাদ দাও, ফ্রেম সংখ্যা Math.ceil(duration * 30) লক করো এবং সিন-বাই-সিন শট ও ক্যামেরা তালিকা দিয়ে project/storyboard.json তৈরি করো।"
+  },
+  "w2a_char_rig": {
+    "title": "Worker 2A: মেইন ক্যারেক্টার ও বোন-রিগ",
+    "role": "Character Rigging Specialist",
+    "tool": "Modular SVG / Rig",
+    "optional": false,
+    "output": "assets/chars/lead_char.svg & assets/chars/mouth_phonemes.svg",
+    "prompt": "ইউজারের নির্বাচিত মূল ভিজ্যুয়াল স্টাইলে মেইন ক্যারেক্টার ড্রয়িং ও বোন-রিগ তৈরি করো। প্রতিটি অ্যানিমেটেবল পার্টসের জন্য আলাদা <g id=\"...\"> (head, eyes, mouth, torso, arms) এবং RMS লিপ-সিঙ্ক মাউথ শেইপ দিয়ে assets/chars/ ফোল্ডারে সেভ করো।"
+  },
+  "w2b_scene_art": {
+    "title": "Worker 2B: সিন-বাই-সিন ভেক্টর এনভায়রনমেন্ট",
+    "role": "Scene Environment Vector Artist",
+    "tool": "Modular SVG + Canvas",
+    "optional": false,
+    "output": "assets/scenes/scene[ID].svg",
+    "prompt": "storyboard.json-এর প্রতিটি সিনের জন্য আলাদা ডেডিকেটেড হাই-ডিটেইল ভেক্টর ফাইল assets/scenes/scene[ID].svg তৈরি করো। প্রতিটি ফাইলে ৩টি স্পষ্ট ডেপথ লেয়ার (<g id=\"bg\">, <g id=\"mid\">, <g id=\"fg\">) এবং রিম-লাইটিং নিশ্চিত করো।"
+  },
+  "w2c_map_route": {
+    "title": "Worker 2C: রিয়েল GeoJSON ম্যাপ ও রুট",
+    "role": "Cartography / GeoJSON Specialist",
+    "tool": "GeoJSON + Wikimedia SVG",
+    "optional": true,
+    "output": "assets/maps/route_map.svg",
+    "prompt": "বাস্তব ভৌগোলিক GeoJSON / Wikimedia Commons SVG ব্যবহার করে নির্ভুল রুট অ্যারো, পিন ড্রপ ও অ্যানিমেটেড ক্যামেরা মুভমেন্ট তৈরি করে assets/maps/route_map.svg-এ সেভ করো।"
+  },
+  "w3a_engine_setup": {
+    "title": "Worker 3A: রেন্ডার ইঞ্জিন ও অ্যাসেট মাউন্ট",
+    "role": "Engine & Scene Assembler",
+    "tool": "Remotion / HTML5 Engine",
+    "optional": false,
+    "output": "src/scene.html & src/config.js",
+    "prompt": "src/scene.html তৈরি করো, অফলাইন বাংলা ফন্ট HindSiliguriFixed লোড করো এবং assets/ ফোল্ডারের ক্যারেক্টার ও সিনগুলো কম্পোজিশনে মাউন্ট করো।"
+  },
+  "w3b_typography_captions": {
+    "title": "Worker 3B: বাংলা টাইপোগ্রাফি ও SRT ক্যাপশন",
+    "role": "Bangla Typography & SRT Caption Engineer",
+    "tool": "bm-typography + SRT Parser",
+    "optional": false,
+    "output": "src/captions.js",
+    "prompt": "assets/audio/subtitles.srt পড়ে ওয়ার্ড-বাই-ওয়ার্ড হাইলাইটেড ক্যাপশন কোড করো। [ব্র্যাকেট] টেক্সটের জন্য অটো স্প্রিং স্কেল, টেক্সট গ্লো ও হ্যান্ড-ড্রন স্ক্রিবল আন্ডারলাইন যুক্ত করো।"
+  },
+  "w3c_motion_math": {
+    "title": "Worker 3C: ফ্রেম-পিওর মোশন ও ক্যামেরা ম্যাথ",
+    "role": "Deterministic Animation Math Specialist",
+    "tool": "Pure Math (setFrame)",
+    "optional": false,
+    "output": "src/animation_logic.js",
+    "prompt": "CSS transition বা setTimeout ছাড়া ১০০% গাণিতিক window.setFrame(frame) মোশন কোড করো। ক্যামেরা প্যারালাক্স ডেপথ, ড্যাম্পড হারমোনিক শেক ও আরএমএস লিপ-সিঙ্ক পরিচালনা করো।"
+  },
+  "w3d_qc_stills": {
+    "title": "Worker 3D: ৪-পয়েন্ট স্টিল QC ইন্সপেক্টর",
+    "role": "Still QC Inspector",
+    "tool": "verify + render stills",
+    "optional": false,
+    "output": "qc/still_*.png",
+    "prompt": "পুরো ভিডিও রেন্ডারের আগে ৪টি স্টিল ফ্রেম (Hook, Mid-scene, জটিল যুক্তবর্ণ ক্যাপশন, End transition) রেন্ডার করে qc/ ফোল্ডারে সেভ করো এবং ব্যবহারকারীকে দেখিয়ে ওকে নাও।"
+  },
+  "w4a_chunk_render": {
+    "title": "Worker 4A: জিরো অটো-রেন্ডার ও লাইভ প্লেয়ার হ্যান্ড-অফ",
+    "role": "Live Studio Player Handoff Lead",
+    "tool": "Live Studio Player",
+    "optional": false,
+    "output": "http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1",
+    "prompt": "কঠোর জিরো-অটো-রেন্ডার নিয়ম: নিজে থেকে কোনো MP4 ভিডিও রেন্ডার করবে না! src/scene.html এবং সব অডিও স্টেম প্রস্তুত করে ব্যবহারকারীকে সরাসরি লাইভ প্লেয়ারের লিঙ্ক দাও: http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1।"
+  },
+  "w4b_sfx_master": {
+    "title": "Worker 4B: real-sfx সাউন্ড মিক্স ও স্টেম মাস্টারিং",
+    "role": "Sound Design & Stems Master",
+    "tool": "real-sfx mix.py",
+    "optional": false,
+    "output": "project/bgm.mp3 & result/*_sfx_track.wav",
+    "prompt": "real-sfx লাইব্রেরি থেকে সাউন্ড সিঙ্ক করো, ডায়লগের সময় বিজিএম অটো-ডাক করো এবং লাইভ প্লেয়ারে পৃথক সোলো ও ব্যালেন্স টগলের জন্য আলাদা অডিও স্টেম প্রস্তুত রাখো।"
+  },
+  "w4c_publish_pack": {
+    "title": "Worker 4C: ভাইরাল প্যাকেজিং ও পাবলিশ প্যাক",
+    "role": "Viral Packaging & CTR Strategist",
+    "tool": "yt-package + chapters.py",
+    "optional": false,
+    "output": "export/publish_pack.md",
+    "prompt": "৩টি থাম্বনেইল ব্রিফ, ৫টি হাই-সিটিআর টাইটেল এবং ফ্রেম-অ্যাকিউরেট ইউটিউব চ্যাপ্টার তৈরি করে export/publish_pack.md ফাইলে সেভ করো।"
   }
 }

@@ -106,8 +106,9 @@ Whenever creating or processing a video project, ALWAYS isolate everything into 
   4. `qc/still_4_end.png` (Transition & safe zones)
 - **STOP-GATE 3 (MANDATORY HALT):** Present the 4 PNG stills as clickable `file://` links to the user. HALT and wait for user approval. If the user reports any visual flaw (e.g. "Scene 2 looks weird"), ONLY redraw that specific scene without re-doing the rest.
 
-### Phase 4: Native Termux Render & Audio Mastering
-- **Worker 4A:** Renders native video in safe 30s chunks (`export/chunks/part*.mp4`) via official `@remotion/renderer` or native compositor wrapper, merging with `ffmpeg -c copy`.
-- **Worker 4B:** Uses `real-sfx` with `--voice-safe --duck --snap-beats --target-lufs -14` to master audio and merge into `export/output_final.mp4` and `assets/audio/audio_master.wav`.
-- **Worker 4C:** Generates `export/publish_pack.md` (Shorts seamless loop & viral hook, or 16:9 title/thumb pairs + chapters).
-- **Final Verification:** Runs `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. Delivers clickable `file://` links to user.
+### Phase 4: Audio Stems, Viral Pack & Live Studio Player Hand-off (STRICT ZERO AUTO-RENDER)
+- **STRICT ZERO-AUTO-RENDER RULE:** Do NOT automatically render full MP4 video files during agent execution! Rendering consumes heavy compute and overheats Android devices. Video rendering is strictly triggered by the user from the Live Studio Player or explicit command.
+- **Worker 4A (Live Player Hand-off):** Prepares audio stems and verifies `src/scene.html` runs smoothly at full 60fps for live web playback.
+- **Worker 4B (Audio Stems & SFX Master):** Uses `real-sfx` with `--voice-safe --duck --snap-beats --target-lufs -14` to master audio stems (`project/voice_master.mp3`, `project/bgm.mp3`, `result/*_sfx_track.wav`) for real-time mix balancing & solo toggling in the player.
+- **Worker 4C (Viral Packaging):** Generates `export/publish_pack.md` (Shorts seamless loop & viral hook, or 16:9 title/thumb pairs + chapters).
+- **Final Verification & Live Player Link:** Runs `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. Delivers direct clickable Live Studio Player inspection link: `http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1` along with clickable `file://` links to artifacts. Explicitly instructs the user to review audio balance, safe zones, and frame scrubbing before rendering.

@@ -105,13 +105,14 @@
     "prompt": "project/style-bible.json, project/storyboard.json ও project/assets-map.json পড়ে remotion-video-studio-এর src/scene.html-এ প্রতিটি মডিউলার `assets/scene*.svg` মাউন্ট/ইনলাইন করে সত্যিকারের পার্ট-বাই-পার্ট সিনেমাটিক অ্যানিমেশন ও ক্যাপশন কোড করো।\nকঠোর টেকনিক্যাল নিয়ম (Negative Constraints):\n১) Frame-Pure Math: কখনোই CSS @keyframes, CSS transition বা setTimeout ব্যবহার করবে না—১০০% অ্যানিমেশন গাণিতিকভাবে শুধু window.setFrame(frame) দিয়ে চলবে!\n২) পার্ট-বাই-পার্ট লাইভ অ্যানিমেশন: শুধু জুম-প্যান স্লাইডশো নয়—প্রতিটি SVG-এর `<g id=\"...\">` লেয়ার আলাদাভাবে অ্যানিমেট করো (RMS অডিও লিপ-সিঙ্ক মাউথ, ন্যাচারাল আই-ব্লিঙ্ক, হাত/প্রপস নড়াচড়া, BG/MID/FG ডেপথ প্যারালাক্স এবং spring physics কাট/এন্ট্রান্স)।\n৩) অফলাইন বাংলা ফন্ট ও ইমেজ গার্ড: ~/remotion-studio/fonts/ ফোল্ডারের HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf @font-face দিয়ে লোড করো এবং window.readyPromise রাখো যাতে document.fonts.ready ও সব অ্যাসেট লোড হওয়ার আগে কোনো ফ্রেম রেন্ডার না হয়।\n৪) ফিনিশিং: .srt অনুযায়ী safeZones-এর ভেতরে ওয়ার্ড-বাই-ওয়ার্ড হাইলাইটেড ক্যাপশন, ফ্লোটিং ডাস্ট পার্টিকেল এবং হালকা ভিনিয়েট যোগ করো।"
   },
   "qc_render": {
-    "title": "৭. ৪-পয়েন্ট স্টিল QC → ফাইনাল রেন্ডার",
-    "role": "QC & Render Engineer",
-    "tool": "verify + render.mjs",
+    "title": "৭. ৪-পয়েন্ট স্টিল QC ও লাইভ স্টুডিও প্লেয়ার হ্যান্ড-অফ",
+    "role": "QC & Live Player Handoff Specialist",
+    "tool": "verify + Live Studio Player",
     "optional": false,
-    "prompt": "২-ধাপের সেফ রেন্ডার চালাও (প্রথমে QC অডিট, তারপর আমার OK পেলে ফাইনাল রেন্ডার):\nধাপ ক (৪-পয়েন্ট স্টিল QC): পুরো ভিডিও রেন্ডার করার আগে ৪ ধরনের স্টিল PNG রেন্ডার করে আমাকে চ্যাটে দেখাও—১) Frame 15 (Hook), ২) প্রতিটি সিনের মাঝখানের ১টি ফ্রেম, ৩) সবচেয়ে বড় বাংলা যুক্তবর্ণ ক্যাপশন ফ্রেম, এবং ৪) ট্রানজিশন ও শেষ ফ্রেম। নিজেও অডিট করে জানাও বাংলা যুক্তবর্ণ, ছবি ও safeZones ঠিক আছে কিনা।\nধাপ খ (ফাইনাল রেন্ডার — আমার OK পাওয়ার পর): অপশন দিয়ে রেজোলিউশন জেনে নাও (1920x1080 16:9 / 1080x1920 9:16 / 720p Preview)। তারপর ffprobe দিয়ে অডিওর এক্স্যাক্ট ডিউরেশন নিয়ে render.mjs-এ TOTAL_FRAMES = Math.ceil(audioDuration * FPS) ও Promise.all([document.fonts.ready, window.readyPromise]) সেট করে CRF 18, yuv420p ও -c:a aac -b:a 192k -shortest দিয়ে ফাইনাল output.mp4 রেন্ডার করো।\\nধাপ গ (প্রজেক্ট আর্কাইভ ও ডেলিভারি লিংক):\\nফাইনাল রেন্ডার শেষ হওয়া মাত্র output.mp4 ফাইলটি $HOME/remotion-studio/projects/<project-slug>/export/<project-slug>.mp4 হিসেবে কপি করো এবং চ্যাটের শেষ উত্তরে প্রজেক্ট ফোল্ডার ও ভিডিও ফাইলের ক্লিকযোগ্য file:// লিংক দাও।",
+    "prompt": "কঠোর জিরো-অটো-রেন্ডার নিয়ম (MANDATORY ZERO AUTO RENDER):\nকোনো অবস্থাতেই নিজে থেকে সরাসরি পুরো MP4 ভিডিও রেন্ডার করবে না! মোবাইল/টারমাক্সে অপ্রয়োজনীয় CPU/GPU অপচয় ও অতিরিক্ত গরম হওয়া রোধে সব রেন্ডারিং ব্যবহারকারীর লাইভ প্লেয়ার রিভিউয়ের পর হবে।\nধাপ ক (৪-পয়েন্ট স্টিল QC): পুরো ভিডিও রেন্ডারের আগে ৪ ধরনের স্টিল PNG রেন্ডার করে চ্যাটে দেখাও—১) Frame 15 (Hook), ২) প্রতিটি সিনের মাঝখানের ১টি ফ্রেম, ৩) সবচেয়ে বড় বাংলা যুক্তবর্ণ ক্যাপশন ফ্রেম, এবং ৪) ট্রানজিশন ও শেষ ফ্রেম।\nধাপ খ (লাইভ স্টুডিও প্লেয়ার লিঙ্ক প্রদান): src/scene.html ও অডিও ফাইল প্রস্তুত করে চ্যাটের শেষে সরাসরি ক্লিকযোগ্য লাইভ প্লেয়ারের লিঙ্ক দাও:\n👉 [🎬 স্টুডিও লাইভ প্লেয়ারে প্রিভিউ দেখুন](http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1)\nব্যবহারকারী প্লেয়ারে গিয়ে রিয়েল-টাইম প্রিভিউ, অডিও ব্যালেন্স (ভয়েস/BGM/SFX সোলো) এবং ড্র্যাগ স্ক্রাবিং চেক করবেন। ব্যবহারকারী সন্তুষ্ট হলে প্লেয়ার থেকেই ১-ক্লিকে GPU রেন্ডার করবেন, অথবা কোনো ফ্রেম/চরিত্র পরিবর্তনের নির্দেশনা দেবেন।",
     "points": [
-      "রেন্ডার হওয়া ফাইনাল MP4 ভিডিও ফাইলটি $HOME/remotion-studio/projects/<project-slug>/export/ ফোল্ডারে কপি করে রাখা এবং চ্যাটে ক্লিকযোগ্য file:// লিংক দেওয়া।"
+      "নিজে থেকে কোনো MP4 ভিডিও রেন্ডার না করে src/scene.html ও অডিও ফাইল প্রস্তুত রাখা।",
+      "চ্যাটে সরাসরি লাইভ স্টুডিও প্লেয়ারের ক্লিকযোগ্য লিঙ্ক দেওয়া: http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1"
     ]
   },
   "pack": {
@@ -230,20 +231,20 @@
     "prompt": "পুরো ভিডিও রেন্ডারের আগে ৪টি স্টিল ফ্রেম (Hook, Mid-scene, জটিল যুক্তবর্ণ ক্যাপশন, End transition) রেন্ডার করে qc/ ফোল্ডারে সেভ করো এবং ব্যবহারকারীকে দেখিয়ে ওকে নাও।"
   },
   "w4a_chunk_render": {
-    "title": "Worker 4A: ৩০-সেকেন্ড সেফ চ্যাঙ্ক রেন্ডার",
-    "role": "Native Chunks Renderer",
-    "tool": "Remotion CLI + ffmpeg",
+    "title": "Worker 4A: জিরো অটো-রেন্ডার ও লাইভ প্লেয়ার হ্যান্ড-অফ",
+    "role": "Live Studio Player Handoff Lead",
+    "tool": "Live Studio Player",
     "optional": false,
-    "output": "export/chunks/part*.mp4",
-    "prompt": "টারমাক্সে ফোন অতিরিক্ত গরম হওয়া ও ওওএম ক্র্যাশ এড়াতে ৩০-সেকেন্ডের নিরাপদ চ্যাঙ্কে রেন্ডার করো এবং ffmpeg concat (-c copy) দিয়ে মার্জ করো।"
+    "output": "http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1",
+    "prompt": "কঠোর জিরো-অটো-রেন্ডার নিয়ম: নিজে থেকে কোনো MP4 ভিডিও রেন্ডার করবে না! src/scene.html এবং সব অডিও স্টেম প্রস্তুত করে ব্যবহারকারীকে সরাসরি লাইভ প্লেয়ারের লিঙ্ক দাও: http://127.0.0.1:4173/?project=<project-slug>&openPlayer=1।"
   },
   "w4b_sfx_master": {
-    "title": "Worker 4B: real-sfx সাউন্ড মিক্স ও মাস্টারিং",
-    "role": "Sound Design & Loudness Master",
+    "title": "Worker 4B: real-sfx সাউন্ড মিক্স ও স্টেম মাস্টারিং",
+    "role": "Sound Design & Stems Master",
     "tool": "real-sfx mix.py",
     "optional": false,
-    "output": "export/output_final.mp4 & assets/audio/audio_master.wav",
-    "prompt": "real-sfx লাইব্রেরি থেকে সাউন্ড সিঙ্ক করো, ডায়লগের সময় বিজিএম অটো-ডাক করো এবং -14 LUFS ইউটিউব স্ট্যান্ডার্ডে ফাইনাল অডিও মার্জ করে export/output_final.mp4 তৈরি করো।"
+    "output": "project/bgm.mp3 & result/*_sfx_track.wav",
+    "prompt": "real-sfx লাইব্রেরি থেকে সাউন্ড সিঙ্ক করো, ডায়লগের সময় বিজিএম অটো-ডাক করো এবং লাইভ প্লেয়ারে পৃথক সোলো ও ব্যালেন্স টগলের জন্য আলাদা অডিও স্টেম প্রস্তুত রাখো।"
   },
   "w4c_publish_pack": {
     "title": "Worker 4C: ভাইরাল প্যাকেজিং ও পাবলিশ প্যাক",

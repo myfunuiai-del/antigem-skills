@@ -666,8 +666,10 @@
         projectSelect.appendChild(opt);
       }
 
-      // Restore saved project from localStorage or dependency-modal
-      const savedProj = localStorage.getItem(STATE_KEY_PROJ);
+      // Restore saved project from URL query, localStorage or dependency-modal
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryProj = urlParams.get('project');
+      const savedProj = queryProj || localStorage.getItem(STATE_KEY_PROJ);
       const depInput = document.getElementById('depFolderPath')?.value.trim();
       if (savedProj && folders.some(f => f.name === savedProj)) {
         projectSelect.value = savedProj;
@@ -1399,9 +1401,25 @@
     }
   });
 
-  // Auto-restore open state on reload if user was in player!
+  // Auto-restore open state on reload or launch via URL parameter (e.g. ?project=name&openPlayer=1)
   try {
-    if (localStorage.getItem(STATE_KEY_OPEN) === '1') {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramProj = urlParams.get('project');
+    const paramFile = urlParams.get('file');
+    const paramFullscreen = urlParams.get('fullscreen');
+    const shouldOpen = urlParams.get('openPlayer') === '1' || urlParams.has('player') || Boolean(paramProj) || localStorage.getItem(STATE_KEY_OPEN) === '1';
+
+    if (paramProj) {
+      localStorage.setItem(STATE_KEY_PROJ, paramProj);
+    }
+    if (paramFile) {
+      localStorage.setItem(STATE_KEY_FILE, paramFile);
+    }
+    if (paramFullscreen === '1') {
+      localStorage.setItem(STATE_KEY_FULLSCREEN, '1');
+    }
+
+    if (shouldOpen) {
       openPlayer();
     }
   } catch {}

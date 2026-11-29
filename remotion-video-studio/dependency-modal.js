@@ -748,17 +748,20 @@
     if (styleHierarchyRule) {
       rules.push(styleHierarchyRule);
     }
+    // 5. Zero-Auto-Render & Direct Live Player Link
+    const projBaseName = folder.replace(/^.*[\/\\]/, '') || 'project';
+    const playerDirectLink = `http://127.0.0.1:4173/?project=${projBaseName}&openPlayer=1`;
+
     rules.push(
       `Inspect existing assets in ${folder} first; NEVER replace user's Lead Character or collected photos (blend photos via editorial cutout/shadow/grade).`,
       `Reusable Style Assets & Skill Check (ZERO-TOKEN REUSE): Check ~/remotion-studio/animation-assets/<style>/modules/ (e.g. lighting.js, water.js, foliage.js, camera-drone.js) BEFORE writing raw code from scratch. If an asset module or animation skill is missing, construct/register it modularly into ~/remotion-studio/animation-assets/<style>/modules/<element>.js or the skills directory upon first run so future scenes reuse it with zero duplicate token waste.`,
       `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scenes/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
       `Visual Consistency across Scenes: Core characters, vehicles (e.g. bus, train, car) and props MUST preserve their identity (matching livery/color palette, proportion, and details) across all cut scenes unless a deliberate story change is requested.`,
-      `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`
+      `STRICT ZERO-AUTO-RENDER MANDATE: NEVER automatically render any full MP4 video files during workflow execution! Full video rendering consumes heavy CPU/GPU cycles and overheats Android devices. Instead, finalize "${folder}/src/scene.html" with synchronized audio stems ("${folder}/project/voice_master.mp3", "${folder}/project/bgm.mp3", SFX), and deliver a direct clickable Live Studio Player inspection link: "${playerDirectLink}". The user will inspect real-time playback, audio balance toggles (Voice/BGM/SFX solo), and drag frame scrubbing in the player, and will trigger GPU render directly from the player or instruct you to refine/fix scenes.`,
+      `Live Preview Performance: Keep SVG and canvas animation logic deterministic and optimized in src/scene.html so it previews smoothly at full 60fps in the browser player without dropped frames.`
     );
 
-    if (!isShorts) {
-      rules.push(`For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`);
-    } else {
+    if (isShorts) {
       rules.push(`Shorts Retention Guard: Code seamless start/end audio-visual loop and rapid 0.5s visual hook so viewers rewatch the Short.`);
     }
 
@@ -802,24 +805,27 @@ Step 2 - Subagent 2 (Art & Asset Director — Zero Missing Scenes):
   - Worker 2B (Scenes): Spawns a dedicated subagent for EVERY scene in storyboard.json (Subagent 2B-S1 for Scene 1, 2B-S2 for Scene 2... 2B-SN for Scene N via playbook 'w2b_scene_art') -> saves to assets/scenes/scene[ID].svg
   - Worker 2C: Cartography (playbook 'w2c_map_route') -> saves to assets/maps/
   - Subagent 2 registers each asset via "python3 ~/remotion-studio/scripts/orchestrator.py register-asset ${folder} --type <type> --id <id> --path <rel_path>".
-Step 3 - Subagent 3 (Motion & QC Lead):
-  - Worker 3A (playbook 'w3a_engine_setup') + 3B ('w3b_typography_captions') + 3C ('w3c_motion_math') -> src/
-  - Worker 3D (playbook 'w3d_qc_stills') -> renders 4 PNGs (Hook, Mid, Bangla Caption, End) to qc/ & halts for my OK.
-Step 4 - Subagent 4 (Render, Audio & Viral Pack):
-  - Worker 4A ('w4a_chunk_render') -> 30s chunks to export/chunks/
-  - Worker 4B ('w4b_sfx_master') -> real-sfx audio to export/output_final.mp4 & assets/audio/audio_master.wav
+Step 3 - Subagent 3 (Motion & Still QC Lead):
+  - Worker 3A (playbook 'w3a_engine_setup') + 3B ('w3b_typography_captions') + 3C ('w3c_motion_math') -> src/scene.html
+  - Worker 3D (playbook 'w3d_qc_stills') -> renders 4 PNGs (Hook, Mid, Bangla Caption, End) to qc/ for visual inspection.
+Step 4 - Subagent 4 (Audio Stems, Viral Pack & Live Player Hand-off — ZERO AUTO RENDER):
+  - Worker 4A ('w4a_chunk_render'): STRICT ZERO AUTO RENDER. DO NOT render full MP4 video! Ensure src/scene.html and all audio stems are ready for live web playback.
+  - Worker 4B ('w4b_sfx_master'): Master audio stems & real-sfx tracks for live player mixing.
   - ${packTask}
-  - Runs "python3 ~/remotion-studio/scripts/orchestrator.py verify-disk ${folder}" to guarantee 100% disk persistence with zero missing files!`;
+  - Runs "python3 ~/remotion-studio/scripts/orchestrator.py verify-disk ${folder}" to guarantee 100% disk persistence!
+  - DELIVER DIRECT CLICKABLE LIVE PLAYER LINK:
+    👉 [🎬 স্টুডিও লাইভ প্লেয়ারে প্রিভিউ দেখুন](${playerDirectLink})
+    Deliver clickable file:// links to artifacts and instruct the user to review audio balance, safe zones, and frame scrubbing before rendering.`;
     } else if (depState.execMode === 'jarvis') {
       execBlock = `Execution Mode (Jarvis / Pre-Split 4-Phase "Next" Pipeline — Zero Context Rot):
 Execute ONE phase at a time. At the start of each phase, read its full Mind-Map Master Prompts from ${PLAYBOOK}, save all outputs + ${folder}/project/handoff.json, then STOP and report "PHASE_X_DONE — reply 'Next'":
 - Phase 1 (Plan & Script): Follow playbook [${s1Keys.join(', ')}] -> save style-bible.json, script.md, storyboard.json, assets-map.json & handoff.json -> STOP.
 - Phase 2 (Assets & Maps): Follow playbook [${s2Keys.join(', ')}] -> build MISSING layers -> update assets-map.json & handoff.json -> STOP.
 - Phase 3 (Motion & Still QC): Follow playbook [${s3Keys.join(', ')}] -> code src/scene.html & render 4 PNG stills for QC -> save handoff.json -> STOP.
-- Phase 4 (Render, Audio & Viral Pack): Follow playbook [${s4Keys.join(', ')}] -> render output.mp4 + real-sfx + publish pack -> DONE.`;
+- Phase 4 (Audio Stems, Viral Pack & Live Player Hand-off): Follow playbook [${s4Keys.join(', ')}] -> prepare audio stems + publish pack -> DO NOT render video! Deliver clickable Live Studio Player URL "${playerDirectLink}" -> STOP.`;
     } else {
-      execBlock = `Execution Mode (Fast Single-Chat, 3 Checkpoints):
-Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First ask missing decisions with options -> (1) Lock [${s1Keys.join(', ')}] & [${s2Keys.join(', ')}] for OK -> (2) Code [${s3Keys.join(', ')}] & show 4 PNG stills for QC -> (3) On OK, execute [${s4Keys.join(', ')}] and deliver final output.mp4 + publish pack.`;
+      execBlock = `Execution Mode (Fast Single-Chat, Live Player Inspection):
+Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First ask missing decisions with options -> (1) Lock [${s1Keys.join(', ')}] & [${s2Keys.join(', ')}] for OK -> (2) Code [${s3Keys.join(', ')}] & show 4 PNG stills for QC -> (3) Prepare audio stems + publish pack -> DO NOT render video! Deliver clickable Live Studio Player URL "${playerDirectLink}" for user inspection and approval.`;
     }
 
     const audioMetricLine = depState.audioInfo
@@ -876,7 +882,7 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     }
 
     if (rules.length > 0) {
-      rules.unshift(`MANDATORY EXECUTION PROTOCOL (${folder}/SKILL.md): Read ${folder}/SKILL.md first. You are bound by the 4-Phase Stop-Gates. The Director context is strictly forbidden from generating SVG code or Remotion composition files directly.`);
+      rules.unshift(`MANDATORY ZERO-AUTO-RENDER PROTOCOL (${folder}/SKILL.md): Read ${folder}/SKILL.md first. You are bound by the 4-Phase Stop-Gates. You are strictly forbidden from automatically rendering full MP4 video files during agent execution. Always deliver the Live Studio Player link (${playerDirectLink}) so the user can test playback, safe zones, and audio balance first.`);
       sections.push(`Core Guardrails:\n- ${rules.join('\n- ')}`);
     }
 

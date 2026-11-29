@@ -209,17 +209,17 @@ def get_subagent_prompts(project_dir: Path, playbook_path: Path):
         "prompt": playbook.get("w3d_qc_stills", {}).get("prompt", playbook.get("qc_render", {}).get("prompt", ""))
     })
 
-    # Subagent 4 (Render & Audio)
+    # Subagent 4 (Live Player Hand-off & Audio Stems — ZERO AUTO RENDER)
     tasks.append({
-        "worker": "Worker 4A (Chunk Renderer)",
-        "role": "Safe 30s Chunks Renderer",
-        "outputFile": "export/chunks/",
+        "worker": "Worker 4A (Live Player Hand-off)",
+        "role": "Live Studio Player Handoff Lead",
+        "outputFile": "http://127.0.0.1:4173/?openPlayer=1",
         "prompt": playbook.get("w4a_chunk_render", {}).get("prompt", "")
     })
     tasks.append({
-        "worker": "Worker 4B (real-sfx Mastering)",
-        "role": "Sound Design & Loudness Master",
-        "outputFile": "export/output_final.mp4",
+        "worker": "Worker 4B (Audio Stems & SFX Master)",
+        "role": "Sound Design & Stems Master",
+        "outputFile": "project/bgm.mp3 & result/*_sfx_track.wav",
         "prompt": playbook.get("w4b_sfx_master", {}).get("prompt", playbook.get("sound", {}).get("prompt", ""))
     })
     tasks.append({
