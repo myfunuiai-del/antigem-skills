@@ -214,19 +214,11 @@
           <!-- 5. Execution Mode -->
           <div>
             <span class="dep-sec-label">৪. এক্সিকিউশন মোড (কনটেক্সট আউটপুট ও কোয়ালিটি প্রোটেকশন)</span>
-            <div class="dep-modes">
-              <button type="button" class="dep-mode active" data-emode="subagent">
-                <div class="dep-mode-title">সাব-এজেন্ট টিম (Recommended)</div>
-                <div class="dep-mode-sub">ডিরেক্টর + ৪ ফ্রেশ সাব-এজেন্ট — প্রতিটি ভারী কাজ আলাদা ফ্রেশ কনটেক্সটে</div>
-              </button>
-              <button type="button" class="dep-mode" data-emode="jarvis">
-                <div class="dep-mode-title">Jarvis ৪-ফেজ "Next" মোড</div>
-                <div class="dep-mode-sub">handoff.json দিয়ে ৪ ফেজে ভাগ — নতুন চ্যাটে "Next" বলে রিজিউম</div>
-              </button>
-              <button type="button" class="dep-mode" data-emode="single">
-                <div class="dep-mode-title">ফাস্ট ১-চ্যাট (৩ চেকপয়েন্ট)</div>
-                <div class="dep-mode-sub">ছোট Shorts (৩০-৬০s) — একই চ্যাটে দ্রুত শেষ</div>
-              </button>
+            <div class="dep-modes" style="display:none;">
+              <button type="button" class="dep-mode active" data-emode="single"></button>
+            </div>
+            <div style="font-size:0.78rem;color:#6ee7b7;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:8px;padding:8px 10px;margin-top:4px;">
+              ⚡ <b>লো-টোকেন সিঙ্গেল-চ্যাট পাইপলাইন:</b> Three.js PBR + টেমপ্লেট রি-ইউজ + গল্প রিফাইন গেট + জিরো অটো-রেন্ডার
             </div>
           </div>
 
@@ -754,12 +746,12 @@
     const playerDirectLink = `http://127.0.0.1:4173/?project=${projBaseName}&openPlayer=1`;
 
     rules.push(
-      `Inspect existing assets in ${folder} first; NEVER replace user's Lead Character or collected photos (blend photos via editorial cutout/shadow/grade).`,
-      `Reusable Style Assets & Skill Check (ZERO-TOKEN REUSE): Check ~/remotion-studio/animation-assets/<style>/modules/ (e.g. lighting.js, water.js, foliage.js, camera-drone.js) BEFORE writing raw code from scratch. If an asset module or animation skill is missing, construct/register it modularly into ~/remotion-studio/animation-assets/<style>/modules/<element>.js or the skills directory upon first run so future scenes reuse it with zero duplicate token waste.`,
-      `Modular Per-Scene Assets (NO single-file art cramming): For every missing vector scene, create a dedicated high-detail file (${folder}/assets/scenes/scene1.svg..sceneN.svg) or style-specific Canvas/Three.js scene module matching reference style/proportions with depth blur, multi-stop gradients, rim lighting, and nested bone-rigged animatable <g id="..."> parts (torso -> shoulder -> forearm -> curved hand, eyelid mask blink, RMS lip-sync).`,
-      `Visual Consistency across Scenes: Core characters, vehicles (e.g. bus, train, car) and props MUST preserve their identity (matching livery/color palette, proportion, and details) across all cut scenes unless a deliberate story change is requested.`,
-      `STRICT ZERO-AUTO-RENDER MANDATE: NEVER automatically render any full MP4 video files during workflow execution! Full video rendering consumes heavy CPU/GPU cycles and overheats Android devices. Instead, finalize "${folder}/src/scene.html" with synchronized audio stems ("${folder}/project/voice_master.mp3", "${folder}/project/bgm.mp3", SFX), and deliver a direct clickable Live Studio Player inspection link: "${playerDirectLink}". The user will inspect real-time playback, audio balance toggles (Voice/BGM/SFX solo), and drag frame scrubbing in the player, and will trigger GPU render directly from the player or instruct you to refine/fix scenes.`,
-      `Live Preview Performance: Keep SVG and canvas animation logic deterministic and optimized in src/scene.html so it previews smoothly at full 60fps in the browser player without dropped frames.`
+      `Inspect existing assets in ${folder} first; NEVER replace user's Lead Character or collected photos.`,
+      `3D Visual Priority & Template Reuse (LOW-TOKEN): Prefer Three.js PBR (GLSL sky, lighting, shadows, color grading) and reuse pre-built elements from ~/remotion-studio/animation-assets/threejs-templates/, ~/remotion-studio/animation-assets/ricks-clip/, and ~/remotion-studio/animation-assets/remotion-templates/templates/ (.tsx via tsx-to-html.mjs). Reposition, scale, and re-light existing templates instead of drawing 14 giant SVGs from scratch!`,
+      `Story Refinement Gate (MANDATORY): Refine/polish the story hook, pacing, and emotional beats first, and MUST show the refined script to the user for approval BEFORE generating voiceover or scenes.`,
+      `Visual Consistency: Save color palette, lighting mood, and character/object identity in ${folder}/project/style-bible.json so every shot stays consistent.`,
+      `STRICT ZERO-AUTO-RENDER MANDATE: NEVER automatically render any full MP4 video files! Finalize "${folder}/src/scene.html" with deterministic window.setFrame(frame) math and synchronized audio stems ("${folder}/project/voice_master.mp3", "${folder}/project/bgm.mp3", SFX), then deliver the direct clickable Live Studio Player link: "${playerDirectLink}".`,
+      `Live Preview Performance: Keep scene.html lightweight and deterministic so it plays at 60fps in the browser player.`
     );
 
     if (isShorts) {
@@ -791,47 +783,13 @@
       ? `Worker 4C ('w4c_publish_pack') -> export/publish_pack.md (Shorts seamless audio loop, viral hook, CTR title & pinned comment)`
       : `Worker 4C ('w4c_publish_pack') -> export/publish_pack.md (3 title/thumb pairs, chapters.py timestamps, SEO tags)`;
 
-    let execBlock = '';
-    if (depState.execMode === 'subagent') {
-      execBlock = `Execution Mode (Hybrid Multi-Tier Subagents + Deterministic Disk Orchestrator):
-You are ONLY the lightweight Executive Director. DO NOT run heavy work inside your own context.
-Step 0: Read "${folder}/SKILL.md" thoroughly and run "python3 ~/remotion-studio/scripts/orchestrator.py init ${folder}" to ensure complete folder skeleton (project, assets/audio, assets/chars, assets/scenes, assets/maps, src, qc, export) and verify SKILL.md.
-Step 1 - Subagent 1 (Script, Audio & Rhythm Lead):
-  - Worker 1A (playbook 'w1a_rea_pacing') -> project/style-bible.json
-  - Worker 1B (playbook 'w1b_viral_script') -> project/script.md
-  - Worker 1C (playbook 'w1c_voice_srt') -> assets/audio/voiceover.mp3 & subtitles.srt
-  - Worker 1D (playbook 'w1d_beat_sync') -> project/storyboard.json
-Step 2 - Subagent 2 (Art & Asset Director — Zero Missing Scenes):
-  - Worker 2A (Characters): Spawns dedicated subagent per main character (Subagent 2A-1 for Lead Character, 2A-2 for Supporting Char, etc. via playbook 'w2a_char_rig') -> saves to assets/chars/
-  - Worker 2B (Scenes): Spawns a dedicated subagent for EVERY scene in storyboard.json (Subagent 2B-S1 for Scene 1, 2B-S2 for Scene 2... 2B-SN for Scene N via playbook 'w2b_scene_art') -> saves to assets/scenes/scene[ID].svg
-  - Worker 2C: Cartography (playbook 'w2c_map_route') -> saves to assets/maps/
-  - Subagent 2 registers each asset via "python3 ~/remotion-studio/scripts/orchestrator.py register-asset ${folder} --type <type> --id <id> --path <rel_path>".
-Step 3 - Subagent 3 (Motion & Still QC Lead):
-  - Worker 3A (playbook 'w3a_engine_setup') + 3B ('w3b_typography_captions') + 3C ('w3c_motion_math') -> src/scene.html
-  - Worker 3D (playbook 'w3d_qc_stills') -> renders 4 PNGs (Hook, Mid, Bangla Caption, End) to qc/ for visual inspection.
-Step 4 - Subagent 4 (Audio Stems, Viral Pack & Live Player Hand-off — ZERO AUTO RENDER):
-  - Worker 4A ('w4a_chunk_render'): STRICT ZERO AUTO RENDER. DO NOT render full MP4 video! Ensure src/scene.html and all audio stems are ready for live web playback.
-  - Worker 4B ('w4b_sfx_master'): Master audio stems & real-sfx tracks for live player mixing.
-  - ${packTask}
-  - Runs "python3 ~/remotion-studio/scripts/orchestrator.py verify-disk ${folder}" to guarantee 100% disk persistence!
-  - DELIVER DIRECT CLICKABLE LIVE PLAYER LINK:
-    👉 [🎬 স্টুডিও লাইভ প্লেয়ারে প্রিভিউ দেখুন](${playerDirectLink})
-    Deliver clickable file:// links to artifacts and instruct the user to review audio balance, safe zones, and frame scrubbing before rendering.`;
-    } else if (depState.execMode === 'jarvis') {
-      execBlock = `Execution Mode (Jarvis / Pre-Split 4-Phase "Next" Pipeline — Zero Context Rot):
-Execute ONE phase at a time. At the start of each phase, read its full Mind-Map Master Prompts from ${PLAYBOOK}, save all outputs + ${folder}/project/handoff.json, then STOP and report "PHASE_X_DONE — reply 'Next'":
-- Phase 1 (Plan & Script): Follow playbook [${s1Keys.join(', ')}] -> save style-bible.json, script.md, storyboard.json, assets-map.json & handoff.json -> STOP.
-- Phase 2 (Assets & Maps): Follow playbook [${s2Keys.join(', ')}] -> build MISSING layers -> update assets-map.json & handoff.json -> STOP.
-- Phase 3 (Motion & Still QC): Follow playbook [${s3Keys.join(', ')}] -> code src/scene.html & render 4 PNG stills for QC -> save handoff.json -> STOP.
-- Phase 4 (Audio Stems, Viral Pack & Live Player Hand-off): Follow playbook [${s4Keys.join(', ')}] -> prepare audio stems + publish pack -> DO NOT render video! Deliver clickable Live Studio Player URL "${playerDirectLink}" -> STOP.`;
-    } else {
-      execBlock = `Execution Mode (Low-Token Single-Chat Phased Pipeline — ZERO Subagent Explosion):
-DO NOT spawn per-scene or per-character subagents (avoid 36x context overhead). Execute all 4 phases cleanly in THIS single chat:
-- Phase 1 (Plan & Script): Lock style-bible.json, script.md, voiceover + .srt, and storyboard.json -> save to ${folder}/project/.
-- Phase 2 (Template-First Assets): Reuse ready assets from ~/remotion-studio/animation-assets/ricks-clip/ (characters, sets, rig, camera grammar) and ~/remotion-studio/animation-assets/remotion-templates/templates/ (.tsx) instead of drawing 14 giant SVGs from scratch.
-- Phase 3 (Motion & Scene): Build ${folder}/src/scene.html (using tsx-to-html.mjs for .tsx templates or modular SVG) synced to .srt timestamps.
-- Phase 4 (Audio Stems, Viral Pack & Live Player Hand-off — ZERO AUTO RENDER): Prepare audio stems + publish_pack.md -> DO NOT render MP4! Deliver clickable Live Studio Player URL "${playerDirectLink}" for user inspection.`;
-    }
+    const execBlock = `Execution Pipeline (Single-Chat, Low-Token, Zero Subagents):
+DO NOT spawn subagents. Execute cleanly in THIS single chat:
+- Step 1 (Story Refine & Approval Gate): Refine/polish the story/topic into a tight, high-retention script & hook -> MUST show the refined script to the user and wait for OK before proceeding.
+- Step 2 (Audio-First & Style Bible): On user OK, generate voiceover + .srt (via tts-edge.py / voice_engine.py) and lock ${folder}/project/style-bible.json & storyboard.json.
+- Step 3 (3D Three.js PBR + Template Reuse): Build ${folder}/src/scene.html prioritizing Three.js PBR (GLSL sky, lighting, shadows, color grading) and reusing ~/remotion-studio/animation-assets/threejs-templates/, ricks-clip/, and remotion-templates/ (.tsx via tsx-to-html.mjs). Sync deterministic window.setFrame(frame) motion & HindSiliguriFixed captions to .srt timestamps. (Skip 4-point PNG still rendering — user inspects directly in Live Player!)
+- Step 4 (Audio Stems & Live Player Hand-off — ZERO AUTO RENDER): Prepare audio stems (voice, bgm, real-sfx) + export/publish_pack.md -> DO NOT render MP4! Deliver direct clickable Live Studio Player link:
+  👉 [🎬 স্টুডিও লাইভ প্লেয়ারে প্রিভিউ দেখুন](${playerDirectLink})`;
 
     const audioMetricLine = depState.audioInfo
       ? `Audio Metrics (ffprobe verified): ${depState.audioInfo.seconds}s (${depState.audioInfo.formatted}) -> EXACT TOTAL_FRAMES = ${isDraft ? depState.audioInfo.frames16 : depState.audioInfo.frames30} @ ${fps}fps | Recommended: ${depState.audioInfo.chunks30s} x 30s chunks, ~${depState.audioInfo.suggestedShots} shots.`
