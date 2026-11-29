@@ -567,6 +567,14 @@
     if (theatreTitle) {
       theatreTitle.textContent = `${projectSelect.value || 'প্রোজেক্ট'} • ${fileSelect.options[fileSelect.selectedIndex]?.text || ''}`;
     }
+
+    if (exportBtn) {
+      if (activeMode === 'video') {
+        exportBtn.innerHTML = '⚡ MP4 ডাউনলোড / সেভ';
+      } else {
+        exportBtn.innerHTML = '⚡ MP4 রেন্ডার (GPU)';
+      }
+    }
   }
 
   // Play / Pause Logic
@@ -856,14 +864,39 @@
     }
   });
 
-  // WebCodecs Ultra-Fast 1-Click MP4 Export
+  // WebCodecs Ultra-Fast 1-Click MP4 Export & Direct Video Downloader
   exportBtn.addEventListener('click', async () => {
     stopPlay();
     exportBtn.disabled = true;
     progressWrap.style.display = 'flex';
     progressBar.style.width = '0%';
-    logText.textContent = 'WebCodecs H.264 GPU ইঞ্জিন শুরু হচ্ছে...';
 
+    // CASE 1: Video Mode (An already rendered high-quality MP4 is selected, e.g. bonduk-juddho.mp4)
+    if (activeMode === 'video' && video && video.src) {
+      logText.textContent = 'MP4 ফাইল প্রস্তুত হচ্ছে...';
+      progressBar.style.width = '100%';
+      const projName = projectSelect.value || 'video';
+      const cleanFileName = fileSelect.options[fileSelect.selectedIndex]?.text?.replace(/^[▶🎬🌐\s]+/, '') || `${projName}.mp4`;
+
+      try {
+        const a = document.createElement('a');
+        a.href = video.src;
+        a.download = cleanFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        logText.textContent = `✓ ডাউনলোড শুরু হয়েছে! ফোনের "Download" ফোল্ডারে ${cleanFileName} সেভ হচ্ছে।`;
+      } catch (err) {
+        logText.textContent = `ডাউনলোড ত্রুটি: ${err.message}`;
+      } finally {
+        exportBtn.disabled = false;
+      }
+      return;
+    }
+
+    // CASE 2: Live HTML Scene Mode (Encode HTML/SVG animation to MP4 using WebCodecs)
+    logText.textContent = 'WebCodecs H.264 GPU ইঞ্জিন শুরু হচ্ছে...';
     const [w, h] = formatSelect.value.split('x').map(Number);
     const chosenFps = parseInt(fpsSelect.value, 10);
     const renderFrames = totalFrames || 300;
@@ -871,10 +904,38 @@
     try {
       const { Muxer, ArrayBufferTarget } = await import('https://esm.sh/mp4-muxer@5.2.2');
 
+      // Test candidate codecs for mobile GPU compatibility
+      let chosenCodec = 'avc1.4d002a'; // H.264 Main Profile Level 4.2 (supports 720p/1080p vertical shorts)
+      const candidateCodecs = [
+        'avc1.4d002a',
+        'avc1.64002a',
+        'avc1.42e01f',
+        'avc1.42001f',
+        'vp8',
+        'vp09.00.10.08'
+      ];
+      if (typeof VideoEncoder !== 'undefined' && VideoEncoder.isConfigSupported) {
+        for (const c of candidateCodecs) {
+          try {
+            const support = await VideoEncoder.isConfigSupported({
+              codec: c,
+              width: w,
+              height: h,
+              bitrate: 4_000_000,
+              framerate: chosenFps
+            });
+            if (support.supported) {
+              chosenCodec = c;
+              break;
+            }
+          } catch {}
+        }
+      }
+
       const muxer = new Muxer({
         target: new ArrayBufferTarget(),
         video: {
-          codec: 'avc',
+          codec: chosenCodec.startsWith('vp') ? 'vp9' : 'avc',
           width: w,
           height: h,
         },
@@ -883,20 +944,48 @@
 
       let videoEncoder = null;
       let encoderError = null;
+      let encodedChunksCount = 0;
 
       if (typeof VideoEncoder !== 'undefined') {
         videoEncoder = new VideoEncoder({
-          output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-          error: (e) => { encoderError = e; console.error(e); }
+          output: (chunk, meta) => {
+            encodedChunksCount++;
+            if (!meta) meta = {};
+            if (!meta.decoderConfig) {
+              meta.decoderConfig = {
+                codec: chosenCodec,
+                colorSpace: {
+                  primaries: 'bt709',
+                  transfer: 'bt709',
+                  matrix: 'bt709',
+                  fullRange: false
+                }
+              };
+            } else if (!meta.decoderConfig.colorSpace) {
+              meta.decoderConfig.colorSpace = {
+                primaries: 'bt709',
+                transfer: 'bt709',
+                matrix: 'bt709',
+                fullRange: false
+              };
+            }
+            muxer.addVideoChunk(chunk, meta);
+          },
+          error: (e) => {
+            encoderError = e;
+            console.error('VideoEncoder error:', e);
+          }
         });
 
         videoEncoder.configure({
-          codec: 'avc1.42001f', // H.264 Baseline
+          codec: chosenCodec,
           width: w,
           height: h,
           bitrate: 4_000_000,
           framerate: chosenFps
         });
+      } else {
+        throw new Error('এই ব্রাউজারে WebCodecs VideoEncoder সাপোর্ট নেই।');
       }
 
       const canvas = document.createElement('canvas');
@@ -913,33 +1002,33 @@
         seekFrame(i);
         await new Promise(r => setTimeout(r, 0)); // yield
 
-        if (activeMode === 'video' && video) {
-          ctx.drawImage(video, 0, 0, w, h);
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        const svg = doc ? doc.querySelector('svg') : null;
+        if (svg) {
+          const svgData = new XMLSerializer().serializeToString(svg);
+          const img = new Image();
+          await new Promise((res) => {
+            img.onload = res;
+            img.onerror = res;
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgData);
+          });
+          ctx.drawImage(img, 0, 0, w, h);
         } else {
-          const doc = iframe.contentDocument || iframe.contentWindow.document;
-          const svg = doc.querySelector('svg');
-          if (svg) {
-            const svgData = new XMLSerializer().serializeToString(svg);
-            const img = new Image();
-            await new Promise((res) => {
-              img.onload = res;
-              img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgData);
-            });
-            ctx.drawImage(img, 0, 0, w, h);
-          } else {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, w, h);
-            ctx.fillStyle = '#38bdf8';
-            ctx.font = '28px sans-serif';
-            ctx.fillText(`Frame: ${i}`, 40, 80);
-          }
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '28px sans-serif';
+          ctx.fillText(`Frame: ${i}`, 40, 80);
         }
 
-        if (videoEncoder) {
-          const timestampMicros = Math.round(i * (1_000_000 / chosenFps));
-          const frame = new VideoFrame(canvas, { timestamp: timestampMicros });
-          videoEncoder.encode(frame, { keyFrame: i % chosenFps === 0 });
-          frame.close();
+        const timestampMicros = Math.round(i * (1_000_000 / chosenFps));
+        const frame = new VideoFrame(canvas, { timestamp: timestampMicros });
+        videoEncoder.encode(frame, { keyFrame: i % chosenFps === 0 });
+        frame.close();
+
+        // Control encoder backpressure
+        if (videoEncoder.encodeQueueSize > 6) {
+          await new Promise(r => setTimeout(r, 10));
         }
 
         const pct = Math.round(((i + 1) / renderFrames) * 100);
@@ -947,9 +1036,11 @@
         logText.textContent = `GPU এনকোডিং: ${pct}% (${i + 1}/${renderFrames})`;
       }
 
-      if (videoEncoder) {
-        logText.textContent = 'MP4 কন্টেইনারে প্যাক করা হচ্ছে...';
-        await videoEncoder.flush();
+      logText.textContent = 'MP4 কন্টেইনারে প্যাক করা হচ্ছে...';
+      await videoEncoder.flush();
+
+      if (encodedChunksCount === 0) {
+        throw new Error('ব্রাউজার GPU ফ্রেম এনকোড করতে পারেনি।');
       }
 
       muxer.finalize();
@@ -959,14 +1050,19 @@
       const renderSec = ((performance.now() - t0) / 1000).toFixed(2);
       const sizeMb = (finalBlob.size / (1024 * 1024)).toFixed(2);
 
-      logText.textContent = `✓ সফল! ${sizeMb} MB রেন্ডার হয়েছে মাত্র ${renderSec} সেকেন্ডে!`;
+      const projName = projectSelect.value || 'studio';
+      const exportName = `${projName}-export-${Date.now()}.mp4`;
 
-      // Download
+      // Trigger download to mobile Download folder
       const url = URL.createObjectURL(finalBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fast-render-${Date.now()}.mp4`;
+      a.download = exportName;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+
+      logText.textContent = `✓ সফল! ${sizeMb} MB রেন্ডার হয়েছে। ফোনের "Download" ফোল্ডারে ${exportName} সেভ হচ্ছে!`;
 
     } catch (err) {
       logText.textContent = `ত্রুটি: ${err.message}`;
