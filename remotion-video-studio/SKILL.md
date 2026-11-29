@@ -64,9 +64,50 @@ Located at `animation-assets/modules/` (deployed directly to `$HOME/remotion-stu
 Whenever creating or processing a video project, ALWAYS isolate everything into a dedicated project folder:
 - **Project Path:** `$HOME/remotion-studio/projects/<project-slug>/`
 - **Standard Folder Hierarchy:**
-  - `docs/`: `VIDEO.md` (REA blueprint), `audio.md` (voice/sound spec), `script.md` ([bracket] kinetic script).
-  - `assets/`: `characters/` (hero/puppet rigs), `scenes/` (backgrounds/SVGs), `audio/` (voice, srt, bgm, sfx).
-  - `specs/`: `storyboard.json` (beat syncs), `motion-logic.json` (bracket keywords, shake keyframes, mockups).
-  - `export/`: `<project-slug>.mp4` (final rendered master video) + `poster.png`.
+  - `SKILL.md`: Mandatory local copy of this execution protocol.
+  - `project/`: `style-bible.json`, `script.md`, `storyboard.json`, `assets-map.json`, `handoff.json`.
+  - `assets/`: `audio/` (voiceover, srt, bgm, sfx), `chars/` (bone-rigged SVGs), `scenes/` (`scene1.svg`..`sceneN.svg`), `maps/`.
+  - `src/`: `scene.html`, `config.js`, `captions.js`, `animation_logic.js`.
+  - `qc/`: `still_1_hook.png`, `still_2_mid.png`, `still_3_caption.png`, `still_4_end.png`.
+  - `export/`: `output_final.mp4`, `publish_pack.md`, `chunks/`.
 - **System Sync:** Files required by studio runtime (`src/scene.html`, `rigs/`, `animation-assets/`) will be copied automatically as per execution rules.
 - **Completion Output:** At the end of every workflow, ALWAYS provide clickable markdown links (`file://`) to both the project container directory and the exported `.mp4` file.
+
+## Strict Execution Protocol & 4-Phase Stop-Gates (MANDATORY FOR ALL AGENTS)
+
+> [!CAUTION]
+> **NEGATIVE CONSTRAINTS (ZERO SHORTCUT TOLERANCE):**
+> 1. The Executive Director is strictly FORBIDDEN from generating SVG art, writing full animation code, or rendering video inside its own main context. Doing so causes token exhaustion, truncated code, and visual bugs.
+> 2. The Director MUST delegate work to the 4 specialized Subagents and their micro-workers.
+> 3. Each phase has a HARD STOP-GATE. The agent MUST NOT proceed to the next phase without verifying physical disk persistence via `orchestrator.py`.
+> 4. Rendering `output.mp4` without first showing 4 QC stills (`qc/still_*.png`) to the user is a CRITICAL VIOLATION.
+
+### Phase 1: Script, Audio & Rhythm Lead (Lead Producer)
+- **Worker 1A (REA Blueprint):** Extracts narrative pacing, tension curve, and camera rhythm into `project/style-bible.json`. (STRICT: If user specifies another visual style, REA is for pacing ONLY; do not copy visuals!).
+- **Worker 1B (Viral Script):** Runs `yt-viral` (swipe.py) on YouTube for 2x+ outliers. If topic is broad, presents 2-3 data-driven angle options. Scores hooks via `hookscore.py` (21 hook formulas) and saves `project/script.md`.
+- **Worker 1C (Voice & SRT):** Generates `assets/audio/voiceover.mp3` via Edge-TTS and word-aligned `assets/audio/subtitles.srt`.
+- **Worker 1D (Beat-Sync Storyboard):** Uses `deadair.py` + BPM alignment to generate frame-pure `project/storyboard.json`.
+- **STOP-GATE 1:** Confirm `script.md` and `storyboard.json` are saved to disk. Present summary to user. Wait for confirmation before Phase 2.
+
+### Phase 2: Art & Asset Coordinator (Zero Missing Scenes)
+- Subagent 2 reads `project/storyboard.json`.
+- **Worker 2A (Characters):** Spawns dedicated subagent per main character (`Subagent 2A-1` for Lead, `2A-2` for Supporting) -> saves animatable SVGs with bone groups (`<g id="...">`) and mouth phonemes to `assets/chars/`.
+- **Worker 2B (Scenes):** Spawns a dedicated subagent for EVERY scene in `storyboard.json` (`Subagent 2B-S1` for Scene 1, `2B-S2` for Scene 2... `2B-SN` for Scene N) -> saves high-detail 3-layer SVGs (`<g id="bg">`, `<g id="mid">`, `<g id="fg">`) to `assets/scenes/scene[ID].svg`.
+- **Worker 2C (Maps):** Real GeoJSON/Wikimedia SVG paths to `assets/maps/` (no AI hallucinations).
+- **Disk Registration:** Subagent 2 registers each asset via `python3 ~/remotion-studio/scripts/orchestrator.py register-asset <project-dir> --type <type> --id <id> --path <rel_path>`.
+- **STOP-GATE 2:** Run `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. If any scene is missing or 0 bytes, HALT and fix.
+
+### Phase 3: Motion & 4-Point Still QC (Visual Inspection)
+- **Worker 3A, 3B, 3C:** Wire `src/scene.html`, offline font `HindSiliguriFixed`, kinetic typography `[bracket]` parser, and frame-pure `window.setFrame(frame)` motion.
+- **Worker 3D (Still QC Inspector):** Renders 4 high-res keyframe PNG stills using headless renderer:
+  1. `qc/still_1_hook.png` (Frame 15 opening visual hook)
+  2. `qc/still_2_mid.png` (Mid-scene action/character)
+  3. `qc/still_3_caption.png` (Complex Bangla conjunct font rendering check)
+  4. `qc/still_4_end.png` (Transition & safe zones)
+- **STOP-GATE 3 (MANDATORY HALT):** Present the 4 PNG stills as clickable `file://` links to the user. HALT and wait for user approval. If the user reports any visual flaw (e.g. "Scene 2 looks weird"), ONLY redraw that specific scene without re-doing the rest.
+
+### Phase 4: Native Termux Render & Audio Mastering
+- **Worker 4A:** Renders native video in safe 30s chunks (`export/chunks/part*.mp4`) via official `@remotion/renderer` or native compositor wrapper, merging with `ffmpeg -c copy`.
+- **Worker 4B:** Uses `real-sfx` with `--voice-safe --duck --snap-beats --target-lufs -14` to master audio and merge into `export/output_final.mp4` and `assets/audio/audio_master.wav`.
+- **Worker 4C:** Generates `export/publish_pack.md` (Shorts seamless loop & viral hook, or 16:9 title/thumb pairs + chapters).
+- **Final Verification:** Runs `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. Delivers clickable `file://` links to user.

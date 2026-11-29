@@ -614,6 +614,15 @@
 
     const folder = cleanFolderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
 
+    // Automatically ensure SKILL.md and directory structure exist in target folder
+    if (depState.serverLive && folder && !folder.includes('<')) {
+      fetch(`${apiBase()}/api/ensure-project-skill`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dir: folder })
+      }).catch(() => {});
+    }
+
     // 2. Derive dynamic visual style from narrative content & genre (Zero hardcoded style!)
     let inferredStyle = '';
     const hasHistory = /(ইতিহাস|যুদ্ধ|চীন|জাপান|বাংলাদেশ|একাত্তর|রাজা|সম্রাট|সুলতান|নবাব|history|war|ancient|empire|battle|military|documentary|biography|archive)/i.test(lowerCorpus);
@@ -782,7 +791,7 @@
     if (depState.execMode === 'subagent') {
       execBlock = `Execution Mode (Hybrid Multi-Tier Subagents + Deterministic Disk Orchestrator):
 You are ONLY the lightweight Executive Director. DO NOT run heavy work inside your own context.
-Step 0: Run "python3 ~/remotion-studio/scripts/orchestrator.py init ${folder}" to ensure complete folder skeleton (project, assets/audio, assets/chars, assets/scenes, assets/maps, src, qc, export).
+Step 0: Read "${folder}/SKILL.md" thoroughly and run "python3 ~/remotion-studio/scripts/orchestrator.py init ${folder}" to ensure complete folder skeleton (project, assets/audio, assets/chars, assets/scenes, assets/maps, src, qc, export) and verify SKILL.md.
 Step 1 - Subagent 1 (Script, Audio & Rhythm Lead):
   - Worker 1A (playbook 'w1a_rea_pacing') -> project/style-bible.json
   - Worker 1B (playbook 'w1b_viral_script') -> project/script.md
@@ -847,6 +856,8 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     const sections = [];
     const headerLines = [];
     headerLines.push(`Project Folder: ${folder}`);
+    headerLines.push(`Project Protocol: ${folder}/SKILL.md (Strict 4-Phase Stop-Gate Execution Contract)`);
+    headerLines.push(`Protocol Mandate: STRICT COMPLIANCE REQUIRED. Read and follow ${folder}/SKILL.md before any action. Subagents must obey the 4-phase stop-gates, dedicated character/scene asset subagents, and physical disk verification.`);
     headerLines.push(`Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}`);
     headerLines.push(`Primary Signal (First Clue): ${primaryClue}`);
     headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before spawning subagents.${broadTopicWarning}`);
@@ -865,6 +876,7 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     }
 
     if (rules.length > 0) {
+      rules.unshift(`MANDATORY EXECUTION PROTOCOL (${folder}/SKILL.md): Read ${folder}/SKILL.md first. You are bound by the 4-Phase Stop-Gates. The Director context is strictly forbidden from generating SVG code or Remotion composition files directly.`);
       sections.push(`Core Guardrails:\n- ${rules.join('\n- ')}`);
     }
 

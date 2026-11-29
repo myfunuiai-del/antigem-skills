@@ -8,6 +8,7 @@ Zero dependencies (standard library only).
 import os
 import sys
 import json
+import shutil
 import argparse
 from pathlib import Path
 
@@ -29,11 +30,23 @@ STANDARD_DIRS = [
 ]
 
 def init_project(project_dir: Path):
-    """Creates standard directory skeleton and initial assets-map.json."""
-    project_dir = project_dir.resolve()
+    """Creates standard directory skeleton, initial assets-map.json, and ensures project-level SKILL.md."""
+    project_dir = project_dir.expanduser().resolve()
     for rel in STANDARD_DIRS:
         (project_dir / rel).mkdir(parents=True, exist_ok=True)
     
+    # Ensure project-level SKILL.md is present
+    dest_skill = project_dir / "SKILL.md"
+    skill_candidates = [
+        Path.home() / "remotion-studio" / "SKILL.md",
+        Path.home() / "antigem-skills" / "remotion-video-studio" / "SKILL.md",
+        Path.home() / ".gemini" / "config" / "skills" / "remotion-video-studio" / "SKILL.md"
+    ]
+    for cand in skill_candidates:
+        if cand.exists():
+            shutil.copy2(cand, dest_skill)
+            break
+
     map_file = project_dir / "project" / "assets-map.json"
     if not map_file.exists():
         initial_map = {
@@ -51,7 +64,7 @@ def init_project(project_dir: Path):
             "status": "initialized"
         }
         map_file.write_text(json.dumps(initial_map, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"✓ Project initialized with complete directory skeleton: {project_dir}")
+    print(f"✓ Project initialized with complete directory skeleton and SKILL.md: {project_dir}")
 
 def load_playbook(playbook_path: Path):
     if not playbook_path.exists():

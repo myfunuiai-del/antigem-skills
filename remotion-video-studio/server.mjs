@@ -60,6 +60,77 @@ function defaultStartDir() {
   return __dirname;
 }
 
+function resolveHome(p) {
+  if (!p || typeof p !== 'string') return '';
+  const trimmed = p.trim();
+  const home = os.homedir();
+  if (trimmed.startsWith('~/')) {
+    return path.join(home, trimmed.slice(2));
+  }
+  if (trimmed === '~') {
+    return home;
+  }
+  return path.resolve(trimmed);
+}
+
+function ensureProjectSkill(targetDir) {
+  const cleanDir = resolveHome(targetDir);
+  if (!cleanDir || cleanDir.includes('<')) return { ok: false, error: 'Invalid directory' };
+  
+  const skeleton = [
+    'project',
+    'assets/audio',
+    'assets/audio/sfx_stems',
+    'assets/chars',
+    'assets/scenes',
+    'assets/maps',
+    'src',
+    'qc',
+    'export',
+    'export/chunks'
+  ];
+  for (const s of skeleton) {
+    fs.mkdirSync(path.join(cleanDir, s), { recursive: true });
+  }
+
+  const skillDest = path.join(cleanDir, 'SKILL.md');
+  const candidates = [
+    path.join(__dirname, 'SKILL.md'),
+    path.join(os.homedir(), 'remotion-studio/SKILL.md'),
+    path.join(os.homedir(), '.gemini/config/skills/remotion-video-studio/SKILL.md'),
+    path.join(os.homedir(), 'antigem-skills/remotion-video-studio/SKILL.md')
+  ];
+  let copied = false;
+  for (const src of candidates) {
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, skillDest);
+      copied = true;
+      break;
+    }
+  }
+
+  const mapFile = path.join(cleanDir, 'project/assets-map.json');
+  if (!fs.existsSync(mapFile)) {
+    const initialMap = {
+      projectName: path.basename(cleanDir),
+      createdAt: new Date().toISOString(),
+      assets: {
+        audio: {},
+        chars: {},
+        scenes: {},
+        maps: {},
+        src: {},
+        qc: {},
+        export: {}
+      },
+      status: "initialized"
+    };
+    fs.writeFileSync(mapFile, JSON.stringify(initialMap, null, 2), 'utf-8');
+  }
+
+  return { ok: true, skillCopied: copied, skillPath: skillDest, projectDir: cleanDir };
+}
+
 function browseDir(targetDir) {
   const dir = path.resolve(targetDir || defaultStartDir());
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -165,12 +236,10 @@ function detectResumeState(dir) {
 function createNewProject(parentDir, rawName) {
   const safeName = String(rawName || '').trim().replace(/[\/\\:*?"<>|]/g, '_');
   if (!safeName) throw new Error('Project name is required');
-  const base = parentDir && fs.existsSync(parentDir) ? path.resolve(parentDir) : defaultStartDir();
+  const base = parentDir && fs.existsSync(resolveHome(parentDir)) ? resolveHome(parentDir) : defaultStartDir();
   const projectPath = path.join(base, safeName);
-  ['audio', 'images', 'characters', 'project'].forEach(sub => {
-    fs.mkdirSync(path.join(projectPath, sub), { recursive: true });
-  });
-  return { dir: projectPath, subfolders: ['audio', 'images', 'characters', 'project'] };
+  ensureProjectSkill(projectPath);
+  return { dir: projectPath, subfolders: ['audio', 'images', 'characters', 'project', 'assets', 'src', 'qc', 'export'] };
 }
 
 function scanDir(targetDir) {
@@ -317,9 +386,10 @@ function listInstalledSkills() {
 
 function saveStoryToFile(targetDir, storyText) {
   const cleanDir = targetDir && targetDir.trim() && !targetDir.includes('<')
-    ? path.resolve(targetDir.trim())
+    ? resolveHome(targetDir.trim())
     : path.join(__dirname, 'stories');
   fs.mkdirSync(cleanDir, { recursive: true });
+  ensureProjectSkill(cleanDir);
 
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
@@ -630,6 +700,14 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readJsonBody(req);
         return sendJson(res, 200, createNewProject(body.parentDir, body.name));
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+    if (url.pathname === '/api/ensure-project-skill' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, ensureProjectSkill(body.dir));
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
       }
