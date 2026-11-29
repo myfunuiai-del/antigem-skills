@@ -84,8 +84,8 @@ Whenever creating or processing a video project, ALWAYS isolate everything into 
 
 ### Phase 1: Script, Audio & Rhythm Lead (Lead Producer)
 - **Worker 1A (REA Blueprint):** Extracts narrative pacing, tension curve, and camera rhythm into `project/style-bible.json`. (STRICT: If user specifies another visual style, REA is for pacing ONLY; do not copy visuals!).
-- **Worker 1B (Viral Script):** Runs `yt-viral` (swipe.py) on YouTube for 2x+ outliers. If topic is broad, presents 2-3 data-driven angle options. Scores hooks via `hookscore.py` (21 hook formulas) and saves `project/script.md`.
-- **Worker 1C (Voice & SRT):** Generates `assets/audio/voiceover.mp3` via Edge-TTS and word-aligned `assets/audio/subtitles.srt`.
+- **Worker 1B (Viral Script):** Runs `yt-viral` (swipe.py) on YouTube for 2x+ outliers. If topic is broad, presents 2-3 data-driven angle options. Scores hooks via `hookscore.py` (21 hook formulas) and saves `project/script.md`. **Bengali Phonetics Mandate:** Conversational verbs MUST use final 'ো' (ও-কার) e.g., দেখো, বলো, চলো, করতো, যেতো, হতো, লাগতো, করবো, যাবো, ভাববো; nouns/adjectives (e.g., শেষ, কাজ, দেশ, রাত, পথ) strictly preserved without ও-কার.
+- **Worker 1C (Voice & SRT):** Generates `assets/audio/voiceover.mp3` via Edge-TTS and word-aligned `assets/audio/subtitles.srt`. Runs deterministic `normalize_bengali_phonetics` so TTS audio renders natural, fluent Bengali cadence.
 - **Worker 1D (Beat-Sync Storyboard):** Uses `deadair.py` + BPM alignment to generate frame-pure `project/storyboard.json`.
 - **STOP-GATE 1:** Confirm `script.md` and `storyboard.json` are saved to disk. Present summary to user. Wait for confirmation before Phase 2.
 
