@@ -20,47 +20,83 @@ import aiohttp
 import edge_tts
 import re
 
-# Comprehensive Bengali Conversational Pronunciation Map
-# Appends 'o' (ও-কার) to verbs for natural TTS audio flow; strictly excludes consonant-ending nouns/adjectives.
-BENGALI_PRONUNCIATION_MAP = {
-    # 1. আদেশ / অনুরোধ / নির্দেশ / কথ্য ক্রিয়ামূল (Imperative / Root Conversational)
-    r'\bদেখ\b': 'দেখো', r'\bবল\b': 'বলো', r'\bচল\b': 'চলো', r'\bকর\b': 'করো',
-    r'\bশোন\b': 'শোনো', r'\bধর\b': 'ধরো', r'\bনে\b': 'নেও', r'\bদে\b': 'দেও',
-    r'\bখা\b': 'খাও', r'\bযা\b': 'যাও', r'\bশো\b': 'শোও', r'\bবোঝ\b': 'বোঝো',
-    r'\bভাব\b': 'ভাবো', r'\bখোজ\b': 'খোঁজো', r'\bখোঁজ\b': 'খোঁজো', r'\bমান\b': 'মানো',
-    r'\bজান\b': 'জানো', r'\bশেখ\b': 'শেখো', r'\bলেখ\b': 'লেখো', r'\bবস\b': 'বসো',
-    r'\bওঠ\b': 'ওঠো', r'\bহ\b': 'হও', r'\bর\b': 'রও', r'\bথাক\b': 'থাকো',
-    r'\bডাক\b': 'ডাকো', r'\bভাগ\b': 'ভাগো', r'\bমার\b': 'মারো', r'\bকাট\b': 'কাটো',
-    r'\bফেল\b': 'ফেলো', r'\bতোল\b': 'তোলো', r'\bখোল\b': 'খোলো', r'\bবাঁধ\b': 'বাঁধো',
-    r'\bছাড়\b': 'ছাড়ো', r'\bরাখ\b': 'রাখো',
+# Bengali Conversational Phonetics Normalization Maps
+# Handles standard 'তুমি' conversational flow (append 'o-kar' to verbs)
+# Context-Aware: In intimate 'তুই/তোরা' or dialect clauses (e.g. "এই শোন, তোর ওই পিরিত আমাগো লাগব না"),
+# root verbs like 'শোন', 'দেখ', 'বল' remain unmodified to preserve realistic raw slang!
 
-    # 2. অতীত নিত্যবৃত্ত / ঘটমান কথ্য রূপ (-ত -> -তো)
-    r'\bলাগত\b': 'লাগতো', r'\bকরত\b': 'করতো', r'\bবলত\b': 'বলতো', r'\bশুনত\b': 'শুনতো',
-    r'\bচলত\b': 'চলতো', r'\bহত\b': 'হতো', r'\bযেত\b': 'যেতো', r'\bথাকত\b': 'থাকতো',
-    r'\bআসত\b': 'আসতো', r'\bদিত\b': 'দিতো', r'\bনিত\b': 'নিতো', r'\bখেলত\b': 'খেলতো',
-    r'\bপড়ত\b': 'পড়তো', r'\bলিখত\b': 'লিখতো', r'\bদেখত\b': 'দেখতো', r'\bজানত\b': 'জানতো',
-    r'\bমানত\b': 'মানতো', r'\bবুঝত\b': 'বুঝতো', r'\bভাবত\b': 'ভাবতো', r'\bখুঁজত\b': 'খুঁজতো',
-    r'\bবসত\b': 'বসতো', r'\bউঠত\b': 'উঠতো', r'\bডাকত\b': 'ডাকতো', r'\bমারত\b': 'মারতো',
-    r'\bকাটত\b': 'কাটতো', r'\bফেলত\b': 'ফেলতো', r'\bতুলত\b': 'তুলতো', r'\bখুলত\b': 'খুলতো',
-    r'\bরাখত\b': 'রাখতো', r'\bছাড়ত\b': 'ছাড়তো', r'\bপারত\b': 'পারতো', r'\bচাইত\b': 'চাইতো',
-    r'\bপৌঁছাত\b': 'পৌঁছাতো', r'\bপাঠাত\b': 'পাঠাতো', r'\bশিখত\b': 'শিখতো',
+IMPERATIVES_MAP = {
+    'দেখ': 'দেখো', 'বল': 'বলো', 'চল': 'চলো', 'কর': 'করো',
+    'শোন': 'শোনো', 'ধর': 'ধরো', 'খা': 'খাও', 'যা': 'যাও', 'শো': 'শোও',
+    'নে': 'নেও', 'দে': 'দেও', 'বোঝ': 'বোঝো', 'ভাব': 'ভাবো',
+    'খোজ': 'খোঁজো', 'খোঁজ': 'খোঁজো', 'মান': 'মানো', 'জান': 'জানো',
+    'শেখ': 'শেখো', 'লেখ': 'লেখো', 'বস': 'বসো', 'ওঠ': 'ওঠো',
+    'থাক': 'থাকো', 'ডাক': 'ডাকো', 'ভাগ': 'ভাগো', 'মার': 'মারো',
+    'কাট': 'কাটো', 'ফেল': 'ফেলো', 'তোল': 'তোলো', 'খোল': 'খোলো',
+    'বাঁধ': 'বাঁধো', 'ছাড়': 'ছাড়ো', 'রাখ': 'রাখো',
+}
 
-    # 3. উত্তম পুরুষ ভবিষ্যৎ কথ্য রূপ (-ব -> -বো)
-    r'\bকরব\b': 'করবো', r'\bবলব\b': 'বলবো', r'\bচলব\b': 'চলবো', r'\bদেখব\b': 'দেখবো',
-    r'\bযাব\b': 'যাবো', r'\bখাব\b': 'খাবো', r'\bনেব\b': 'নেবো', r'\bদেব\b': 'দেবো',
-    r'\bথাকব\b': 'থাকবো', r'\bআসব\b': 'আসবো', r'\bশুনব\b': 'শুনবো', r'\bপড়ব\b': 'পড়বো',
-    r'\bলিখব\b': 'লিখবো', r'\bখেলব\b': 'খেলবো', r'\bভাবব\b': 'ভাববো', r'\bজানব\b': 'জানবো',
-    r'\bপারব\b': 'পারবো', r'\bহব\b': 'হবো', r'\bমারব\b': 'মারবো', r'\bরাখব\b': 'রাখবো',
-    r'\bছাড়ব\b': 'ছাড়বো',
+PAST_HABITUAL_MAP = {
+    'লাগত': 'লাগতো', 'করত': 'করতো', 'বলত': 'বলতো', 'শুনত': 'শুনতো',
+    'চলত': 'চলতো', 'হত': 'হতো', 'যেত': 'যেতো', 'থাকত': 'থাকতো',
+    'আসত': 'আসতো', 'দিত': 'দিতো', 'নিত': 'নিতো', 'খেলত': 'খেলতো',
+    'পড়ত': 'পড়তো', 'লিখত': 'লিখতো', 'দেখত': 'দেখতো', 'জানত': 'জানতো',
+    'মানত': 'মানতো', 'বুঝত': 'বুঝতো', 'ভাবত': 'ভাবতো', 'খুঁজত': 'খুঁজতো',
+    'বসত': 'বসতো', 'উঠত': 'উঠতো', 'ডাকত': 'ডাকতো', 'মারত': 'মারতো',
+    'কাটত': 'কাটতো', 'ফেলত': 'ফেলতো', 'তুলত': 'তুলতো', 'খুলত': 'খুলতো',
+    'রাখত': 'রাখতো', 'ছাড়ত': 'ছাড়তো', 'পারত': 'পারতো', 'চাইত': 'চাইতো',
+    'পৌঁছাত': 'পৌঁছাতো', 'পাঠাত': 'পাঠাতো', 'শিখত': 'শিখতো',
+}
+
+FUTURE_MAP = {
+    'করব': 'করবো', 'বলব': 'বলবো', 'চলব': 'চলবো', 'দেখব': 'দেখবো',
+    'যাব': 'যাবো', 'খাব': 'খাবো', 'নেব': 'নেবো', 'দেব': 'দেবো',
+    'থাকব': 'থাকবো', 'আসব': 'আসবো', 'শুনব': 'শুনবো', 'পড়ব': 'পড়বো',
+    'লিখব': 'লিখবো', 'খেলব': 'খেলবো', 'ভাবব': 'ভাববো', 'জানব': 'জানবো',
+    'পারব': 'পারবো', 'হব': 'হবো', 'মারব': 'মারবো', 'রাখব': 'রাখবো',
+    'ছাড়ব': 'ছাড়বো',
+}
+
+TU_TOKARI_MARKERS = {
+    'তুই', 'তোর', 'তোরে', 'তোকে', 'তোরা', 'তোদের',
+    'আমাগো', 'তোগো', 'তারগো', 'আমারে', 'আমগো',
+    'মামা', 'দোস্ত', 'শালা', 'হারামি', 'বেটা', 'শালার'
 }
 
 
 def normalize_bengali_phonetics(text: str) -> str:
-    """Applies Bengali conversational 'o-kar' to verbs while preserving closed-syllable nouns."""
-    normalized = text
-    for pattern, replacement in BENGALI_PRONUNCIATION_MAP.items():
-        normalized = re.sub(pattern, replacement, normalized)
-    return normalized
+    """
+    Context-aware Bengali phonetics normalizer:
+    1. Sentence-level split: Detects 'তুই / তোরা / আঞ্চলিক' (intimate/slang) context.
+    2. In 'তুই' or dialect sentences (e.g. 'এই শোন, তোর ওই পিরিত আমাগো লাগব না'):
+       - Preserves root verbs ('শোন', 'দেখ', 'বল', 'লাগব') for natural street tone.
+       - Still applies universal past habitual ('করত' -> 'করতো').
+    3. In standard narrative / 'তুমি' sentences:
+       - Appends 'o-kar' to conversational imperatives and future forms.
+    4. Closed-syllable nouns/adjectives ('শেষ', 'কাজ', 'দেশ', 'রাত') are 100% preserved.
+    """
+    chunks = re.split(r'([।!?\n]+)', text)
+    result = []
+
+    def replace_word(match, is_tu):
+        word = match.group(0)
+        if word in PAST_HABITUAL_MAP:
+            return PAST_HABITUAL_MAP[word]
+        if is_tu:
+            return word
+        if word in IMPERATIVES_MAP:
+            return IMPERATIVES_MAP[word]
+        if word in FUTURE_MAP:
+            return FUTURE_MAP[word]
+        return word
+
+    for chunk in chunks:
+        words_in_chunk = set(re.findall(r'[\u0980-\u09FF]+', chunk))
+        is_tu = bool(words_in_chunk & TU_TOKARI_MARKERS)
+        chunk = re.sub(r'[\u0980-\u09FF]+', lambda m: replace_word(m, is_tu), chunk)
+        result.append(chunk)
+
+    return ''.join(result)
 
 
 # Force IPv4 on Termux/mobile networks where Bing WSS IPv6 resets connections
