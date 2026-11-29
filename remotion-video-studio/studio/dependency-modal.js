@@ -176,6 +176,7 @@
                   <option value="">— রেফারেন্স স্টাইল: ফাঁকা (ঐচ্ছিক) —</option>
                   <option value="Follow REA Style File in Folder (VIDEO.md / style-bible.json)">ফোল্ডারের REA স্টাইল ফাইল অনুযায়ী</option>
                   <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
+                  <option value="Ricks Clip Style (2D Character + 3D World — reuse ~/remotion-studio/animation-assets/ricks-clip/)">Ricks Clip Style (2D Char + 3D World)</option>
                   <option value="Kurzgesagt style (/kurzgesagt — bold flat vector, rich gradients, rim light & glow)">Kurzgesagt Style (/kurzgesagt)</option>
                   <option value="Paper Cut-out (/papercut — torn paper edges, layered drop shadows, pop-up motion)">Paper Cut-out (/papercut)</option>
                   <option value="Claymation (/claymation — plasticine stop-motion, 12fps squash & stretch, warm studio lighting)">Claymation (/claymation)</option>
