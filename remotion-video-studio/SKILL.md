@@ -97,15 +97,11 @@ Whenever creating or processing a video project, ALWAYS isolate everything into 
 - **Disk Registration:** Subagent 2 registers each asset via `python3 ~/remotion-studio/scripts/orchestrator.py register-asset <project-dir> --type <type> --id <id> --path <rel_path>`.
 - **STOP-GATE 2:** Run `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. If any scene is missing or 0 bytes, HALT and fix.
 
-### Phase 3: Motion & 4-Point Still QC (Visual Inspection)
-- **Worker 3A, 3B, 3C:** Wire `src/scene.html`, offline font `HindSiliguriFixed`, kinetic typography `[bracket]` parser, and frame-pure `window.setFrame(frame)` motion.
-  - *Zero-Token TSX Template Reuse:* Whenever a ready-made motion graphic, kinetic text, card, or chart fits the scene, reuse `.tsx` templates from `~/remotion-studio/animation-assets/remotion-templates/templates/` and bundle directly to `src/scene.html` via `node ~/remotion-studio/scripts/tsx-to-html.mjs <input.tsx> <output.html>`.
-- **Worker 3D (Still QC Inspector):** Renders 4 high-res keyframe PNG stills using headless renderer:
-  1. `qc/still_1_hook.png` (Frame 15 opening visual hook)
-  2. `qc/still_2_mid.png` (Mid-scene action/character)
-  3. `qc/still_3_caption.png` (Complex Bangla conjunct font rendering check)
-  4. `qc/still_4_end.png` (Transition & safe zones)
-- **STOP-GATE 3 (MANDATORY HALT):** Present the 4 PNG stills as clickable `file://` links to the user. HALT and wait for user approval. If the user reports any visual flaw (e.g. "Scene 2 looks weird"), ONLY redraw that specific scene without re-doing the rest.
+### Phase 3: 3D Three.js PBR & Template Reuse (No 4-Point PNG Still Loop)
+- **Single-Chat Execution:** Do NOT spawn per-scene or per-character subagents. Execute cleanly in one chat.
+- **Story Refinement Gate:** Refine/polish the story hook & pacing first and show to user for approval BEFORE generating voiceover or scenes.
+- **3D & Template Priority:** Prefer **Three.js PBR** (GLSL sky, lighting, shadows, color grading) and reuse pre-built assets from `~/remotion-studio/animation-assets/threejs-templates/`, `ricks-clip/`, and `remotion-templates/templates/` (bundled via `node ~/remotion-studio/scripts/tsx-to-html.mjs <input.tsx> <output.html>`).
+- **Live Player QC:** Skip slow 4-point PNG still rendering—wire `src/scene.html` with `HindSiliguriFixed` and `window.setFrame(frame)` so the user inspects directly in the Live Studio Player.
 
 ### Phase 4: Audio Stems, Viral Pack & Live Studio Player Hand-off (STRICT ZERO AUTO-RENDER)
 - **STRICT ZERO-AUTO-RENDER RULE:** Do NOT automatically render full MP4 video files during agent execution! Rendering consumes heavy compute and overheats Android devices. Video rendering is strictly triggered by the user from the Live Studio Player or explicit command.
