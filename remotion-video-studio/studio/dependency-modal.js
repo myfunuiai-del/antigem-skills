@@ -517,8 +517,12 @@
   }
 
   async function generateCompactPrompt() {
-    const folder = document.getElementById('depFolderPath').value.trim() || '~/remotion-studio/projects/my-video';
+    const folderInput = document.getElementById('depFolderPath').value.trim();
     const refUrl = document.getElementById('depRefUrl').value.trim();
+    const storyText = document.getElementById('depStoryText')?.value.trim() || '';
+    const visualNotes = document.getElementById('depVisualNotes')?.value.trim() || '';
+    const topicInput = document.getElementById('depTopicInput')?.value.trim() || '';
+    const genreVal = document.getElementById('depGenre')?.value || 'Documentary / History';
     const format = document.getElementById('depFormat').value;
     const quality = document.getElementById('depQuality').value;
     let fps = 24;
@@ -544,11 +548,61 @@
     const customStyle = document.getElementById('depCustomStyle').value.trim();
     const f = depState.files;
 
-    // ALWAYS include remotion-video-studio & svg-generator + user's chosen/custom Animation Skill (Box 2 / Box 3)
+    // --- Dynamic Contextual Inference Engine (Zero hardcoding - derived from topic, story, srt, audio & genre) ---
+    const contextCorpus = [
+      storyText,
+      topicInput,
+      visualNotes,
+      (f.srt.names || []).join(' '),
+      (f.voice.names || []).join(' '),
+      folderInput
+    ].filter(Boolean).join(' ');
+
+    const lowerCorpus = contextCorpus.toLowerCase();
+    const hasBangla = /[\u0980-\u09FF]/.test(contextCorpus);
+
+    // 1. Derive folder slug from actual topic/story/file content (No hardcoded 'my-video'!)
+    let derivedSlug = '';
+    if (topicInput) {
+      derivedSlug = topicInput.slice(0, 30).trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-|-$/g, '');
+    } else if (storyText) {
+      const firstPhrase = storyText.split(/[\n.!?]/)[0] || '';
+      derivedSlug = firstPhrase.slice(0, 30).trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-|-$/g, '');
+    } else if (f.srt.names && f.srt.names.length > 0) {
+      derivedSlug = f.srt.names[0].replace(/\.[^/.]+$/, '').replace(/[^a-z0-9\u0980-\u09FF]+/g, '-');
+    } else if (f.voice.names && f.voice.names.length > 0) {
+      derivedSlug = f.voice.names[0].replace(/\.[^/.]+$/, '').replace(/[^a-z0-9\u0980-\u09FF]+/g, '-');
+    }
+
+    const folder = folderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
+
+    // 2. Derive dynamic visual style from narrative content & genre (Zero hardcoded style!)
+    let inferredStyle = '';
+    const hasHistory = /(ইতিহাস|যুদ্ধ|চীন|জাপান|বাংলাদেশ|একাত্তর|রাজা|সম্রাট|সুলতান|নবাব|history|war|ancient|empire|battle|military|documentary|biography|archive)/i.test(lowerCorpus);
+    const hasTech = /(কম্পিউটার|প্রোগ্রামিং|টারমাক্স|কোডিং|এআই|রোবট|বিজ্ঞান|সফটওয়্যার|tech|ai|code|coding|cyber|future|robot|terminal|programming|gadget|software)/i.test(lowerCorpus);
+    const hasMystery = /(রহস্য|ভুত|খুন|অপরাধ|ভৌতিক|রহস্যময়|গোয়েন্দা|mystery|dark|horror|crime|murder|thriller|investigation|secret|noir)/i.test(lowerCorpus);
+    const hasFinance = /(টাকা|ব্যবসা|সফলতা|আয়|রিচ|মনস্তত্ত্ব|মানি|money|business|finance|rich|success|psychology|growth|habits|wealth)/i.test(lowerCorpus);
+    const hasStorybook = /(গল্প|রাজপুত্র|পরীর|গ্রাম|নদী|ছোটবেলা|স্মৃতি|গ্রামের|fairytale|nostalgia|childhood|village|tale)/i.test(lowerCorpus);
+
+    if (hasHistory || genreVal.includes('Documentary')) {
+      inferredStyle = 'Editorial Documentary & Archival Collage (Photo cutouts, textured parchment maps, sepia/monochrome tone, Vox/Harris style)';
+    } else if (hasTech) {
+      inferredStyle = 'Cyber Kinetic Tech UI (Monospace terminal, dark glassmorphism, glowing neon telemetry, 3D device bezels)';
+    } else if (hasMystery || genreVal.includes('Mystery')) {
+      inferredStyle = 'Dark Cinematic Noir & Atmospheric Shadows (Low-key lighting, moody mist, suspenseful silhouette framing)';
+    } else if (hasFinance || genreVal.includes('Facts') || genreVal.includes('Explainer')) {
+      inferredStyle = 'Bold Minimalist Kinetic Infographic (Kurzgesagt-inspired bold vector shapes, vibrant accents, smooth data charts)';
+    } else if (hasStorybook || genreVal.includes('Storytelling')) {
+      inferredStyle = 'Expressive Hand-Drawn Ink & Watercolor Storybook (Soft paper texture, fluid organic strokes, warm nostalgic lighting)';
+    } else if (contextCorpus.trim().length > 0) {
+      inferredStyle = 'Contextual Narrative Vector (Tailored dynamically to the emotional beats of the narrative)';
+    } else {
+      inferredStyle = 'Contextual Narrative Vector (Subagent 1 to inspect narrative mood and dynamically lock style in style-bible.json)';
+    }
+
+    // 3. Resolve Style Hierarchy
     const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
     const chosenAnimSkill = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
-
-    // Resolve Style Hierarchy (Clean Defaults & Omit Empty)
     const hasRef = Boolean(f.refVideo.found || refUrl || (styleSel && styleSel.includes('Match Reference Video Style')));
     const isOnlyRefStyle = (styleSel && styleSel.includes('Match Reference Video Style')) && (!chosenAnimSkill || chosenAnimSkill === 'remotion-video-studio');
 
@@ -569,17 +623,17 @@
     } else if (styleSel) {
       finalStyleLine = styleSel;
     } else {
-      finalStyleLine = '2D Vector Motion (Clean Minimalist SVG — Default)';
+      finalStyleLine = inferredStyle;
     }
 
-    // Story / SRT-Only / Topic handling (Sensible defaults, zero empty brackets)
+    // 4. Story / SRT-Only / Topic handling (Dynamically contextualized, zero static strings)
     let contentLine = '';
     const storyStatus = document.getElementById('depStoryStatus');
     if (depState.storyMode === 'srt_only') {
-      const notes = document.getElementById('depVisualNotes').value.trim();
+      const notes = visualNotes;
       contentLine = `Story Source (FINAL Voiceover + SRT): DO NOT rewrite the script. Treat the .srt file directly as the story source (fix obvious ASR spelling errors in captions only if needed) and design a 4-pillar visual mix (User Assets + Code Kinetic/Infographic Motion + Maps/Diagrams + only 6-8 missing Z-Depth art scenes) strictly synced to .srt timestamps.${notes ? `\nVisual Direction Notes: ${notes}` : ''}`;
     } else if (depState.storyMode === 'story') {
-      const story = document.getElementById('depStoryText').value.trim();
+      const story = storyText;
       if (story) {
         if (depState.serverLive) {
           try {
@@ -605,12 +659,11 @@
       } else if (depState.savedStoryPath) {
         contentLine = `Story File: ${depState.savedStoryPath}`;
       } else {
-        contentLine = `Story: Read existing script.md or story.txt from project folder (or ask me for story details).`;
+        contentLine = `Story: Read existing script.md or story.txt from project folder (or prompt user for narrative brief).`;
       }
     } else {
-      const genre = document.getElementById('depGenre').value;
-      const topic = document.getElementById('depTopicInput').value.trim() || 'Top Trending Outlier Mystery / Case Study';
-      contentLine = `Topic: "${topic}" | Genre: ${genre} (Run live YouTube outlier research via yt-viral swipe.py & score hooks via yt-script hookscore.py before writing script.md).`;
+      const topic = topicInput || `High-Retention Outlier ${genreVal} (Subagent 1 to swipe recent 2x+ viral outliers via yt-viral based on current channel context)`;
+      contentLine = `Topic: "${topic}" | Genre: ${genreVal} (Run live YouTube outlier research via yt-viral swipe.py & score hooks via yt-script hookscore.py before writing script.md).`;
     }
 
     // Build exact file inventory (including real relative paths so agent never guesses!)
@@ -639,7 +692,7 @@
     if (depState.opts.realsfx) activeSkills.add('real-sfx');
     if (depState.opts.shorts) activeSkills.add('yt-shorts');
 
-    // Core Guardrails (Omit irrelevant ones)
+    // Core Guardrails (Dynamically triggered by actual narrative content!)
     const rules = [];
     if (styleHierarchyRule) {
       rules.push(styleHierarchyRule);
@@ -652,8 +705,13 @@
       `Fast Native Rendering: Native @remotion/renderer + @remotion/cli is ACTIVE on Android via ~/remotion-studio/remotion.config.ts (glibc binaries + swangle)—prefer official Remotion CLI/Renderer for parallel React/SVG rendering, or animation-styles/scripts/render.mjs (with live preview HTML player) when animation-styles is selected.`,
       `For videos > 60s, render in safe 30s chunks (part1.mp4..partN.mp4) and merge via ffmpeg concat (-c copy) to avoid Android overheating/OOM and allow fast single-chunk re-renders.`
     );
-    if (depState.opts.banglaFont || lang.includes('Bangla')) rules.push(`Offline Bangla font: load ~/remotion-studio/fonts/HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf via @font-face and await document.fonts.ready.`);
-    if (depState.opts.map) rules.push(`For real maps/routes: NEVER draw AI-guessed maps—use accurate GeoJSON/Wikimedia SVG paths + animated stroke-dashoffset.`);
+
+    const hasMapInText = /(চীন|জাপান|ভারত|পাকিস্তান|আমেরিকা|ঢাকা|লন্ডন|সীমান্ত|নদী|ম্যাপ|রুট|দেশ|map|route|border|country|ocean|sea|pacific)/i.test(lowerCorpus);
+    const needBanglaFont = depState.opts.banglaFont || lang.includes('Bangla') || hasBangla;
+    const needRealMap = depState.opts.map || hasMapInText;
+
+    if (needBanglaFont) rules.push(`Offline Bangla font: load ~/remotion-studio/fonts/HindSiliguriFixed-{Regular,SemiBold,Bold}.ttf via @font-face and await document.fonts.ready.`);
+    if (needRealMap) rules.push(`For real maps/routes: NEVER draw AI-guessed maps—use accurate GeoJSON/Wikimedia SVG paths + animated stroke-dashoffset.`);
     if (depState.opts.realsfx) rules.push(`Audio: use real-sfx (~/.gemini/config/sfx_library, never synthesize) with --voice-safe --duck --snap-beats --target-lufs -14 + critique.py scoreboard (swap/drop mismatches via sheet.py).`);
     if (hasAudioMd) rules.push(`Audio Tone & Voice Blueprint: Strictly follow project/audio.md Voice Name, Speech Rate, Pitch, Mood (calm/energetic/dramatic), and BGM ducking rules before synthesizing voice via tts-edge.py or mixing stems.`);
 
