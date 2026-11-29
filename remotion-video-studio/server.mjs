@@ -412,6 +412,7 @@ function auditSystemItems() {
   const shakePath = path.join(home, 'remotion-studio/animation-assets/modules/camera-shake.js');
   const mockupPath = path.join(home, 'remotion-studio/animation-assets/modules/device-mockup.js');
   const ttsPath = path.join(home, 'remotion-studio/rigs/tts-edge.py');
+  const voiceEnginePath = path.join(home, 'remotion-studio/scripts/voice_engine.py');
   const lipsyncPath = path.join(home, 'remotion-studio/rigs/lipsync-bridge.mjs');
   const projectsDir = path.join(home, 'remotion-studio/projects');
 
@@ -560,10 +561,10 @@ function auditSystemItems() {
         },
         {
           id: 'voice_tts',
-          title: 'বাংলা ভয়েসওভার ও লিপ-সিঙ্ক ব্রিজ',
-          problem: 'ভয়েস জেনারেটরে অতিরিক্ত এপিআই খরচ বা লিপসিঙ্ক মিসম্যাচ হতো।',
-          solution: 'Microsoft Edge Bengali Neural TTS (tts-edge.py) + Rev2D RMS লিপসিঙ্ক ব্রিজ প্রস্তুত।',
-          ok: fs.existsSync(ttsPath) && fs.existsSync(lipsyncPath),
+          title: 'বাংলা ভয়েসওভার ও ক্যারেক্টার ইমোশন ইঞ্জিন (Edge-TTS)',
+          problem: 'ভয়েস জেনারেটরে অতিরিক্ত এপিআই খরচ, রোবটিক উচ্চারণ বা লিপসিঙ্ক মিসম্যাচ হতো।',
+          solution: 'Edge-TTS ক্যারেক্টার ও ইমোশন ইঞ্জিন (voice_engine.py + tts-edge.py) + প্রি-এসআরটি ফোনোটিক ব্রিজ প্রস্তুত।',
+          ok: (fs.existsSync(voiceEnginePath) || fs.existsSync(ttsPath)) && fs.existsSync(lipsyncPath),
           fixId: 'fix_tts'
         },
         {
