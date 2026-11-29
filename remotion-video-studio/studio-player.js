@@ -1,6 +1,8 @@
 /**
  * studio-player.js - Compact, User-Friendly WebCodecs Video Player & Exporter
- * Fully resolves video playback, multi-file inspection, frame scrubbing, and GPU export.
+ * - Fullscreen / Expanded Theatre View Mode
+ * - Persistence & State Restoration (Active Project, File, Open State across reloads)
+ * - Android Double-Back to Home Guard (First back closes player/modal; Double back exits/returns to home)
  */
 
 (function () {
@@ -33,7 +35,10 @@
             <span>🎬 স্টুডিও লাইভ প্লেয়ার</span>
             <span class="sp-chip">WebCodecs Fast Preview</span>
           </div>
-          <button id="spCloseBtn" class="sp-close" title="বন্ধ করুন">✕</button>
+          <div class="sp-header-actions">
+            <button id="spExpandBtn" class="sp-icon-btn" title="ফুলস্ক্রিন প্রিভিউ">⛶</button>
+            <button id="spCloseBtn" class="sp-icon-btn" title="বন্ধ করুন">✕</button>
+          </div>
         </div>
 
         <!-- Body -->
@@ -50,13 +55,17 @@
           </div>
 
           <!-- Viewport Screen -->
-          <div class="sp-viewport-card">
+          <div id="spViewportCard" class="sp-viewport-card">
             <div id="spIframeWrap" class="sp-iframe-wrap">
               <iframe id="spIframe" sandbox="allow-scripts allow-same-origin"></iframe>
               <video id="spVideo" class="sp-video-player" playsinline style="display: none;"></video>
               <div id="spSafeZone" class="sp-safe-zone">
                 <span class="sp-safe-zone-label">TikTok / Reels Safe Zone (9:16)</span>
               </div>
+            </div>
+            <!-- Fullscreen Overlay Controls -->
+            <div class="sp-viewport-overlay-ctrls">
+              <button id="spOverlayExitBtn" class="sp-overlay-btn">✕ ছোট করুন</button>
             </div>
           </div>
 
@@ -122,6 +131,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Toast for Double Back Feedback -->
+    <div id="spToast" class="sp-toast">হোমে যেতে আরেকবার ব্যাক চাপুন</div>
   `;
   document.body.appendChild(root);
 
@@ -129,6 +141,9 @@
   const fab = document.getElementById('spFab');
   const modal = document.getElementById('spModal');
   const closeBtn = document.getElementById('spCloseBtn');
+  const expandBtn = document.getElementById('spExpandBtn');
+  const viewportCard = document.getElementById('spViewportCard');
+  const overlayExitBtn = document.getElementById('spOverlayExitBtn');
   const projectSelect = document.getElementById('spProjectSelect');
   const fileSelect = document.getElementById('spFileSelect');
   const refreshBtn = document.getElementById('spRefreshBtn');
@@ -150,6 +165,7 @@
   const progressWrap = document.getElementById('spProgressWrap');
   const progressBar = document.getElementById('spProgressBar');
   const logText = document.getElementById('spLogText');
+  const toast = document.getElementById('spToast');
 
   // State
   let isPlaying = false;
@@ -161,22 +177,118 @@
   let isMuted = false;
   let lastTime = 0;
   let activeMode = 'html'; // 'html' or 'video'
+  let isExpanded = false;
+
+  // Show Toast Helper
+  let toastTimer = null;
+  function showToast(msg) {
+    if (toast) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+  }
+
+  // --- Persistence Engine (Survives Refresh & Navigation) ---
+  const STATE_KEY_OPEN = 'sp_player_open';
+  const STATE_KEY_PROJ = 'sp_selected_project';
+  const STATE_KEY_FILE = 'sp_selected_file';
+  const STATE_KEY_FRAME = 'sp_current_frame';
+
+  function savePlayerState() {
+    try {
+      localStorage.setItem(STATE_KEY_PROJ, projectSelect.value || '');
+      localStorage.setItem(STATE_KEY_FILE, fileSelect.value || '');
+      localStorage.setItem(STATE_KEY_FRAME, String(Math.round(currentFrame) || 0));
+    } catch {}
+  }
 
   // Open & Close
-  fab.addEventListener('click', () => {
+  function openPlayer() {
     modal.classList.add('open');
+    try { localStorage.setItem(STATE_KEY_OPEN, '1'); } catch {}
+    pushHistoryState('player_open');
     loadProjects();
-  });
-  closeBtn.addEventListener('click', () => {
+  }
+
+  function closePlayer() {
     stopPlay();
+    if (isExpanded) toggleFullscreen(false);
     modal.classList.remove('open');
-  });
+    try { localStorage.removeItem(STATE_KEY_OPEN); } catch {}
+  }
+
+  fab.addEventListener('click', openPlayer);
+  closeBtn.addEventListener('click', closePlayer);
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      stopPlay();
-      modal.classList.remove('open');
+    if (e.target === modal) closePlayer();
+  });
+
+  // Fullscreen / Expanded Viewport Toggle
+  function toggleFullscreen(forceState) {
+    isExpanded = typeof forceState === 'boolean' ? forceState : !isExpanded;
+    if (isExpanded) {
+      viewportCard.classList.add('is-expanded');
+      expandBtn.classList.add('active');
+      expandBtn.textContent = '⤓';
+      pushHistoryState('player_fullscreen');
+    } else {
+      viewportCard.classList.remove('is-expanded');
+      expandBtn.classList.remove('active');
+      expandBtn.textContent = '⛶';
+    }
+  }
+
+  expandBtn.addEventListener('click', () => toggleFullscreen());
+  overlayExitBtn.addEventListener('click', () => toggleFullscreen(false));
+
+  // --- Android Double Back to Home / Back Button Handling ---
+  let lastBackPressTime = 0;
+  function pushHistoryState(stateName) {
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ appState: stateName }, '');
+    }
+  }
+
+  window.addEventListener('popstate', (e) => {
+    // 1. If currently in fullscreen mode, first back exits fullscreen only!
+    if (isExpanded) {
+      toggleFullscreen(false);
+      return;
+    }
+
+    // 2. If player modal is open, first back closes the player modal!
+    if (modal.classList.contains('open')) {
+      closePlayer();
+      return;
+    }
+
+    // 3. If dependency modal is open, back closes it
+    const depModal = document.getElementById('depModal');
+    if (depModal && depModal.classList.contains('open')) {
+      depModal.classList.remove('open');
+      try { sessionStorage.removeItem('dep_modal_open'); } catch {}
+      return;
+    }
+
+    // 4. Double Back Guard to Exit/Go Home
+    const now = Date.now();
+    if (now - lastBackPressTime < 2200) {
+      // Confirmed double tap - navigate home or allow browser default
+      window.location.href = '/video-workflow-mindmap.html';
+    } else {
+      lastBackPressTime = now;
+      showToast('হোমে যেতে আরেকবার ব্যাক চাপুন');
+      // Push state again so next click triggers popstate
+      pushHistoryState('home_guard');
     }
   });
+
+  // Ensure initial history state is primed
+  pushHistoryState('app_ready');
 
   // Load Projects
   async function loadProjects() {
@@ -200,9 +312,12 @@
         projectSelect.appendChild(opt);
       }
 
-      // Check current folder input from dependency-modal
+      // Restore saved project from localStorage or dependency-modal
+      const savedProj = localStorage.getItem(STATE_KEY_PROJ);
       const depInput = document.getElementById('depFolderPath')?.value.trim();
-      if (depInput) {
+      if (savedProj && folders.some(f => f.name === savedProj)) {
+        projectSelect.value = savedProj;
+      } else if (depInput) {
         const match = folders.find(f => depInput.includes(f.name));
         if (match) projectSelect.value = match.name;
       }
@@ -218,6 +333,7 @@
     const projName = projectSelect.value;
     if (!projName) return;
 
+    savePlayerState();
     fileSelect.innerHTML = '<option value="">ফাইল স্ক্যান হচ্ছে...</option>';
     try {
       const res = await fetch(`/api/project-playable-files?project=${encodeURIComponent(projName)}`);
@@ -258,8 +374,14 @@
         return;
       }
 
-      // Auto-select preferred (prefer final MP4 if exists, else first HTML)
-      fileSelect.selectedIndex = 0;
+      // Restore saved file or auto-select first
+      const savedFile = localStorage.getItem(STATE_KEY_FILE);
+      if (savedFile && Array.from(fileSelect.options).some(o => o.value === savedFile)) {
+        fileSelect.value = savedFile;
+      } else {
+        fileSelect.selectedIndex = 0;
+      }
+
       switchActiveFile();
     } catch (err) {
       fileSelect.innerHTML = `<option value="">ত্রুটি (${err.message})</option>`;
@@ -267,7 +389,10 @@
   }
 
   projectSelect.addEventListener('change', loadProjectFiles);
-  fileSelect.addEventListener('change', switchActiveFile);
+  fileSelect.addEventListener('change', () => {
+    savePlayerState();
+    switchActiveFile();
+  });
   refreshBtn.addEventListener('click', loadProjects);
 
   // Switch Active File
@@ -276,6 +401,7 @@
     const val = fileSelect.value;
     if (!val) return;
 
+    savePlayerState();
     const [type, filePath] = val.split(':');
     activeMode = type;
 
@@ -288,13 +414,21 @@
       video.onloadedmetadata = () => {
         totalFrames = Math.max(1, Math.round(video.duration * fps));
         scrubber.max = totalFrames;
-        updateTimeDisplay(0, totalFrames);
+        
+        // Restore saved frame if available
+        const savedF = parseInt(localStorage.getItem(STATE_KEY_FRAME) || '0', 10);
+        if (savedF > 0 && savedF < totalFrames) {
+          seekFrame(savedF);
+        } else {
+          updateTimeDisplay(0, totalFrames);
+        }
       };
 
       video.ontimeupdate = () => {
         if (activeMode === 'video') {
           const f = Math.round(video.currentTime * fps);
           scrubber.value = f;
+          currentFrame = f;
           updateTimeDisplay(f, totalFrames);
         }
       };
@@ -315,8 +449,9 @@
       iframe.onload = () => {
         try {
           const win = iframe.contentWindow;
+          const savedF = parseInt(localStorage.getItem(STATE_KEY_FRAME) || '0', 10);
           if (win && win.setFrame) {
-            win.setFrame(0);
+            win.setFrame(savedF || 0);
           }
         } catch {}
       };
@@ -333,7 +468,7 @@
     if (activeMode === 'video') {
       video.playbackRate = playbackSpeed;
       video.play().catch(e => {
-        console.warn('Autoplay prevented, user interaction required:', e);
+        console.warn('Playback error / Autoplay blocked:', e);
       });
       return;
     }
@@ -401,6 +536,7 @@
     currentFrame = f;
     scrubber.value = f;
     updateTimeDisplay(f, totalFrames);
+    savePlayerState();
 
     if (activeMode === 'video') {
       video.currentTime = f / fps;
@@ -597,5 +733,12 @@
       exportBtn.disabled = false;
     }
   });
+
+  // Auto-restore open state on reload if user was in player!
+  try {
+    if (localStorage.getItem(STATE_KEY_OPEN) === '1') {
+      openPlayer();
+    }
+  } catch {}
 
 })();
