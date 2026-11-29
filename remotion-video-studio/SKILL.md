@@ -7,6 +7,12 @@ description: Render high-quality programmatic MP4 videos on Android/Termux using
 
 Use this skill when the user wants to create or render programmatic videos using **Remotion (`@remotion/renderer`, `@remotion/cli`, React, CSS, SVG, Three.js)** on Android/Termux.
 
+## Mandatory Feasibility Gate (Read First!)
+Before writing any code or starting any scene:
+1. **Verify exact feasibility:** Check whether the user's *exact* requirement (visual fidelity, characters, custom architecture, platform/hardware limits, or available `.glb` assets in `glb-list.json` / Poly Pizza) is genuinely achievable.
+2. **Stop if impossible:** If the exact request cannot be achieved (e.g., recreating a detailed human illustration 1:1 with Three.js primitives), **STOP immediately** before writing any code. Never generate fake, placeholder, or low-fidelity approximations.
+3. **Explain & Propose Real Alternatives:** Directly state what cannot be done and why, then offer the realistic alternative(s) that actually achieve their goal (e.g., 2.5D parallax/layer animation from their image, or sourcing real `.glb` models).
+
 ## Architecture (Native `@remotion/renderer` on Android — No PRoot!)
 By default, `@remotion/renderer` throws `Error: Unsupported OS: android, architecture: arm64` because it tries to auto-resolve a compositor npm package and download Linux `chrome-headless-shell`.
 This setup bypasses both cleanly and runs **real `@remotion/renderer` natively with parallel rendering**:
