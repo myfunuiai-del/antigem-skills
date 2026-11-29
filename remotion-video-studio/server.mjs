@@ -780,6 +780,7 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': contentType,
       'Content-Length': stat.size,
       'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
     });
     fs.createReadStream(fullPath).pipe(res);
   } catch (err) {

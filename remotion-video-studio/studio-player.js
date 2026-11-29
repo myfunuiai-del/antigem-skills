@@ -11,7 +11,7 @@
     const link = document.createElement('link');
     link.id = 'studioPlayerCss';
     link.rel = 'stylesheet';
-    link.href = './studio-player.css';
+    link.href = './studio-player.css?v=' + Date.now();
     document.head.appendChild(link);
   }
 
@@ -62,10 +62,6 @@
               <div id="spSafeZone" class="sp-safe-zone">
                 <span class="sp-safe-zone-label">TikTok / Reels Safe Zone (9:16)</span>
               </div>
-            </div>
-            <!-- Fullscreen Overlay Controls -->
-            <div class="sp-viewport-overlay-ctrls">
-              <button id="spOverlayExitBtn" class="sp-overlay-btn">✕ ছোট করুন</button>
             </div>
           </div>
 
@@ -132,6 +128,36 @@
       </div>
     </div>
 
+    <!-- Fullscreen Theatre Overlay (Body Root level - No transform clipping!) -->
+    <div id="spTheatreOverlay" class="sp-theatre-overlay" style="display: none;">
+      <div class="sp-theatre-top-bar">
+        <div class="sp-theatre-title-wrap">
+          <span class="sp-theatre-badge">🔴 লাইভ ফুলস্ক্রিন</span>
+          <div class="sp-theatre-title" id="spTheatreTitle">ভিডিও প্রিভিউ</div>
+        </div>
+        <button id="spTheatreExitBtn" class="sp-theatre-exit-btn">✕ ছোট করুন</button>
+      </div>
+
+      <div id="spTheatreMediaBox" class="sp-theatre-media-box"></div>
+
+      <div id="spTheatreBottomBar" class="sp-theatre-bottom-bar">
+        <div class="sp-theatre-scrubber-row">
+          <span id="spTheatreTimeCur" class="sp-theatre-time">0:00</span>
+          <input type="range" id="spTheatreScrubber" class="sp-theatre-scrubber" min="0" max="100" value="0" step="1">
+          <span id="spTheatreTimeTotal" class="sp-theatre-time">0:00</span>
+        </div>
+        <div class="sp-theatre-actions">
+          <div class="sp-theatre-btn-group">
+            <button id="spTheatrePlayBtn" class="sp-theatre-btn primary">▶ প্লে</button>
+            <button id="spTheatreRestartBtn" class="sp-theatre-btn">⏮ শুরু</button>
+            <button id="spTheatreSpeedBtn" class="sp-theatre-btn">1.0x</button>
+            <button id="spTheatreMuteBtn" class="sp-theatre-btn">🔊</button>
+            <button id="spTheatreSafeZoneBtn" class="sp-theatre-btn">📐 সেফ-জোন</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast for Double Back Feedback -->
     <div id="spToast" class="sp-toast">হোমে যেতে আরেকবার ব্যাক চাপুন</div>
   `;
@@ -143,7 +169,20 @@
   const closeBtn = document.getElementById('spCloseBtn');
   const expandBtn = document.getElementById('spExpandBtn');
   const viewportCard = document.getElementById('spViewportCard');
-  const overlayExitBtn = document.getElementById('spOverlayExitBtn');
+  const iframeWrap = document.getElementById('spIframeWrap');
+  const theatreOverlay = document.getElementById('spTheatreOverlay');
+  const theatreTitle = document.getElementById('spTheatreTitle');
+  const theatreExitBtn = document.getElementById('spTheatreExitBtn');
+  const theatreMediaBox = document.getElementById('spTheatreMediaBox');
+  const theatreBottomBar = document.getElementById('spTheatreBottomBar');
+  const theatrePlayBtn = document.getElementById('spTheatrePlayBtn');
+  const theatreRestartBtn = document.getElementById('spTheatreRestartBtn');
+  const theatreSpeedBtn = document.getElementById('spTheatreSpeedBtn');
+  const theatreMuteBtn = document.getElementById('spTheatreMuteBtn');
+  const theatreSafeZoneBtn = document.getElementById('spTheatreSafeZoneBtn');
+  const theatreScrubber = document.getElementById('spTheatreScrubber');
+  const theatreTimeCur = document.getElementById('spTheatreTimeCur');
+  const theatreTimeTotal = document.getElementById('spTheatreTimeTotal');
   const projectSelect = document.getElementById('spProjectSelect');
   const fileSelect = document.getElementById('spFileSelect');
   const refreshBtn = document.getElementById('spRefreshBtn');
@@ -197,12 +236,18 @@
   const STATE_KEY_PROJ = 'sp_selected_project';
   const STATE_KEY_FILE = 'sp_selected_file';
   const STATE_KEY_FRAME = 'sp_current_frame';
+  const STATE_KEY_FULLSCREEN = 'sp_fullscreen_open';
 
   function savePlayerState() {
     try {
       localStorage.setItem(STATE_KEY_PROJ, projectSelect.value || '');
       localStorage.setItem(STATE_KEY_FILE, fileSelect.value || '');
       localStorage.setItem(STATE_KEY_FRAME, String(Math.round(currentFrame) || 0));
+      if (isExpanded) {
+        localStorage.setItem(STATE_KEY_FULLSCREEN, '1');
+      } else {
+        localStorage.removeItem(STATE_KEY_FULLSCREEN);
+      }
     } catch {}
   }
 
@@ -211,14 +256,17 @@
     modal.classList.add('open');
     try { localStorage.setItem(STATE_KEY_OPEN, '1'); } catch {}
     pushHistoryState('player_open');
-    loadProjects();
+    return loadProjects();
   }
 
   function closePlayer() {
     stopPlay();
     if (isExpanded) toggleFullscreen(false);
     modal.classList.remove('open');
-    try { localStorage.removeItem(STATE_KEY_OPEN); } catch {}
+    try {
+      localStorage.removeItem(STATE_KEY_OPEN);
+      localStorage.removeItem(STATE_KEY_FULLSCREEN);
+    } catch {}
   }
 
   fab.addEventListener('click', openPlayer);
@@ -227,23 +275,49 @@
     if (e.target === modal) closePlayer();
   });
 
-  // Fullscreen / Expanded Viewport Toggle
+  // Fullscreen / True Theatre Viewport Toggle (Reparents media outside transformed modal)
   function toggleFullscreen(forceState) {
-    isExpanded = typeof forceState === 'boolean' ? forceState : !isExpanded;
+    const next = typeof forceState === 'boolean' ? forceState : !isExpanded;
+    if (next === isExpanded) return;
+    isExpanded = next;
+
     if (isExpanded) {
-      viewportCard.classList.add('is-expanded');
+      // Reparent iframeWrap into body-level theatre media box
+      theatreMediaBox.appendChild(iframeWrap);
+      const projName = projectSelect.value || 'প্রোজেক্ট';
+      const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
+      theatreTitle.textContent = `${projName} • ${fileName}`;
+      theatreOverlay.style.display = 'flex';
       expandBtn.classList.add('active');
       expandBtn.textContent = '⤓';
+      try { localStorage.setItem(STATE_KEY_FULLSCREEN, '1'); } catch {}
       pushHistoryState('player_fullscreen');
+
+      // Request browser fullscreen if supported
+      try {
+        if (!document.fullscreenElement && theatreOverlay.requestFullscreen) {
+          theatreOverlay.requestFullscreen().catch(() => {});
+        }
+      } catch {}
     } else {
-      viewportCard.classList.remove('is-expanded');
+      // Reparent iframeWrap back into spViewportCard
+      viewportCard.insertBefore(iframeWrap, viewportCard.firstChild);
+      theatreOverlay.style.display = 'none';
       expandBtn.classList.remove('active');
       expandBtn.textContent = '⛶';
+      try { localStorage.removeItem(STATE_KEY_FULLSCREEN); } catch {}
+
+      // Exit browser fullscreen if active
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch {}
     }
   }
 
   expandBtn.addEventListener('click', () => toggleFullscreen());
-  overlayExitBtn.addEventListener('click', () => toggleFullscreen(false));
+  theatreExitBtn.addEventListener('click', () => toggleFullscreen(false));
 
   // --- Android Double Back to Home / Back Button Handling ---
   let lastBackPressTime = 0;
@@ -260,9 +334,10 @@
       return;
     }
 
-    // 2. If player modal is open, first back closes the player modal!
+    // 2. If player modal is open, first back closes the player modal and returns to Home!
     if (modal.classList.contains('open')) {
       closePlayer();
+      showToast('হোমে ফিরে এসেছেন');
       return;
     }
 
@@ -274,15 +349,14 @@
       return;
     }
 
-    // 4. Double Back Guard to Exit/Go Home
+    // 4. Double Back Guard on Home (Prevent accidental app exit)
     const now = Date.now();
     if (now - lastBackPressTime < 2200) {
-      // Confirmed double tap - navigate home or allow browser default
+      // Confirmed double tap - return home or allow browser exit
       window.location.href = '/video-workflow-mindmap.html';
     } else {
       lastBackPressTime = now;
-      showToast('হোমে যেতে আরেকবার ব্যাক চাপুন');
-      // Push state again so next click triggers popstate
+      showToast('হোমে রয়েছেন। বের হতে আবার ব্যাক চাপুন');
       pushHistoryState('home_guard');
     }
   });
@@ -323,6 +397,13 @@
       }
 
       await loadProjectFiles();
+
+      // Auto-restore fullscreen if user was in fullscreen before reload
+      try {
+        if (localStorage.getItem(STATE_KEY_FULLSCREEN) === '1' && !isExpanded) {
+          toggleFullscreen(true);
+        }
+      } catch {}
     } catch (err) {
       projectSelect.innerHTML = `<option value="">ত্রুটি (${err.message})</option>`;
     }
@@ -414,6 +495,7 @@
       video.onloadedmetadata = () => {
         totalFrames = Math.max(1, Math.round(video.duration * fps));
         scrubber.max = totalFrames;
+        if (theatreScrubber) theatreScrubber.max = totalFrames;
         
         // Restore saved frame if available
         const savedF = parseInt(localStorage.getItem(STATE_KEY_FRAME) || '0', 10);
@@ -428,6 +510,7 @@
         if (activeMode === 'video') {
           const f = Math.round(video.currentTime * fps);
           scrubber.value = f;
+          if (theatreScrubber) theatreScrubber.value = f;
           currentFrame = f;
           updateTimeDisplay(f, totalFrames);
         }
@@ -444,6 +527,7 @@
 
       totalFrames = 300;
       scrubber.max = totalFrames;
+      if (theatreScrubber) theatreScrubber.max = totalFrames;
       updateTimeDisplay(0, totalFrames);
 
       iframe.onload = () => {
@@ -456,6 +540,10 @@
         } catch {}
       };
     }
+
+    if (theatreTitle) {
+      theatreTitle.textContent = `${projectSelect.value || 'প্রোজেক্ট'} • ${fileSelect.options[fileSelect.selectedIndex]?.text || ''}`;
+    }
   }
 
   // Play / Pause Logic
@@ -464,6 +552,7 @@
     playBtn.textContent = '⏸ পজ';
     playBtn.classList.remove('primary');
     playBtn.classList.add('cyan');
+    if (theatrePlayBtn) theatrePlayBtn.textContent = '⏸ পজ';
 
     if (activeMode === 'video') {
       video.playbackRate = playbackSpeed;
@@ -493,41 +582,74 @@
     playBtn.textContent = '▶ প্লে';
     playBtn.classList.add('primary');
     playBtn.classList.remove('cyan');
+    if (theatrePlayBtn) theatrePlayBtn.textContent = '▶ প্লে';
     if (animReq) cancelAnimationFrame(animReq);
     if (video) video.pause();
   }
 
-  playBtn.addEventListener('click', () => {
+  function togglePlay() {
     if (isPlaying) stopPlay();
     else startPlay();
+  }
+
+  playBtn.addEventListener('click', togglePlay);
+  if (theatrePlayBtn) theatrePlayBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePlay();
   });
 
-  restartBtn.addEventListener('click', () => {
+  function restart() {
     seekFrame(0);
+  }
+  restartBtn.addEventListener('click', restart);
+  if (theatreRestartBtn) theatreRestartBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    restart();
   });
 
   // Mute / Unmute
-  muteBtn.addEventListener('click', () => {
+  function toggleMute() {
     isMuted = !isMuted;
     if (video) video.muted = isMuted;
-    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    const icon = isMuted ? '🔇' : '🔊';
+    muteBtn.textContent = icon;
     muteBtn.classList.toggle('active-pill', isMuted);
+    if (theatreMuteBtn) theatreMuteBtn.textContent = icon;
+  }
+  muteBtn.addEventListener('click', toggleMute);
+  if (theatreMuteBtn) theatreMuteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMute();
   });
 
   // Playback speed
   const speeds = [0.5, 1.0, 1.5, 2.0];
   let speedIdx = 1;
-  speedBtn.addEventListener('click', () => {
+  function cycleSpeed() {
     speedIdx = (speedIdx + 1) % speeds.length;
     playbackSpeed = speeds[speedIdx];
-    speedBtn.textContent = `${playbackSpeed.toFixed(1)}x`;
+    const text = `${playbackSpeed.toFixed(1)}x`;
+    speedBtn.textContent = text;
+    if (theatreSpeedBtn) theatreSpeedBtn.textContent = text;
     if (activeMode === 'video' && video) video.playbackRate = playbackSpeed;
+  }
+  speedBtn.addEventListener('click', cycleSpeed);
+  if (theatreSpeedBtn) theatreSpeedBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cycleSpeed();
   });
 
   // Safe zone toggle
-  safeZoneBtn.addEventListener('click', () => {
+  function toggleSafeZone() {
     safeZone.classList.toggle('active');
-    safeZoneBtn.classList.toggle('active-pill');
+    const isActive = safeZone.classList.contains('active');
+    safeZoneBtn.classList.toggle('active-pill', isActive);
+    if (theatreSafeZoneBtn) theatreSafeZoneBtn.classList.toggle('active', isActive);
+  }
+  safeZoneBtn.addEventListener('click', toggleSafeZone);
+  if (theatreSafeZoneBtn) theatreSafeZoneBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleSafeZone();
   });
 
   // Frame Seeker
@@ -535,6 +657,7 @@
     f = Math.max(0, Math.min(totalFrames, f));
     currentFrame = f;
     scrubber.value = f;
+    if (theatreScrubber) theatreScrubber.value = f;
     updateTimeDisplay(f, totalFrames);
     savePlayerState();
 
@@ -554,13 +677,30 @@
     const f = parseInt(scrubber.value, 10);
     seekFrame(f);
   });
+  if (theatreScrubber) theatreScrubber.addEventListener('input', () => {
+    const f = parseInt(theatreScrubber.value, 10);
+    seekFrame(f);
+  });
+
+  // Tap on full screen theatre media to toggle play/pause
+  if (theatreMediaBox) {
+    theatreMediaBox.addEventListener('click', (e) => {
+      // Don't trigger if user clicked top/bottom bar
+      if (e.target.closest('.sp-theatre-top-bar') || e.target.closest('.sp-theatre-bottom-bar')) return;
+      togglePlay();
+    });
+  }
 
   function updateTimeDisplay(curF, totF) {
     const curSec = Math.floor(curF / fps);
     const totSec = Math.floor(totF / fps);
     const pad = n => String(n).padStart(2, '0');
-    timeCur.textContent = `${Math.floor(curSec / 60)}:${pad(curSec % 60)}`;
-    timeTotal.textContent = `${Math.floor(totSec / 60)}:${pad(totSec % 60)} (F:${Math.round(curF)})`;
+    const curStr = `${Math.floor(curSec / 60)}:${pad(curSec % 60)}`;
+    const totStr = `${Math.floor(totSec / 60)}:${pad(totSec % 60)}`;
+    timeCur.textContent = curStr;
+    timeTotal.textContent = `${totStr} (F:${Math.round(curF)})`;
+    if (theatreTimeCur) theatreTimeCur.textContent = curStr;
+    if (theatreTimeTotal) theatreTimeTotal.textContent = totStr;
   }
 
   // 4-Point Snapshot (Instant PNG QC)
