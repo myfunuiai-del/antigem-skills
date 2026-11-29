@@ -565,39 +565,51 @@
     const hasBangla = /[\u0980-\u09FF]/.test(contextCorpus);
     const isShorts = format.includes('Reels') || format.includes('Shorts') || format.includes('9:16');
 
-    // 1. Safe ASCII Slugifier for Linux/Termux Shells (Auto-converts Bengali terms to safe ASCII paths)
-    function toSafeAsciiSlug(text) {
+    // 1. Bengali Phonetic & Meaning-Based ASCII Slugifier
+    function toSafeAsciiSlug(text, isShortFormat) {
       if (!text) return '';
       const banglaMap = {
         'বন্দুক': 'gun', 'যুদ্ধ': 'fight', 'চীন': 'china', 'জাপান': 'japan',
         'বাংলাদেশ': 'bangladesh', 'ইতিহাস': 'history', 'টারমাক্স': 'termux',
         'রহস্য': 'mystery', 'টাকা': 'money', 'কোডিং': 'coding', 'গল্প': 'story',
         'রোবট': 'robot', 'একাত্তর': '1971', 'রাজা': 'king', 'খুন': 'crime',
-        'পুলিশ': 'police', 'ডাকাত': 'bandit', 'কাউবয়': 'cowboy'
+        'পুলিশ': 'police', 'ডাকাত': 'bandit', 'কাউবয়': 'cowboy', 'ছিনতাই': 'chintai',
+        'চুরি': 'churi', 'দুর্ঘটনা': 'accident', 'ভূমিকম্প': 'earthquake', 'বিজ্ঞান': 'science'
       };
       let s = text.trim();
       for (const [bn, en] of Object.entries(banglaMap)) {
         s = s.replace(new RegExp(bn, 'gi'), en);
       }
+      // Simple character-level phonetic fallback for Bengali characters
+      const charMap = {
+        'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+        'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n',
+        'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+        'প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h',
+        'ড়':'r','ঢ়':'rh','য়':'y','ৎ':'t','ং':'ng','ঃ':'h','ঁ':'n',
+        'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','্':''
+      };
+      s = s.replace(/[\u0980-\u09FF]/g, ch => charMap[ch] || '');
       s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-      return s || 'short-proj-' + Math.random().toString(36).substring(2, 7);
+      const prefix = isShortFormat ? 'short-' : 'proj-';
+      return s || prefix + Math.random().toString(36).substring(2, 7);
     }
 
     let cleanFolderInput = folderInput;
     if (cleanFolderInput && /[\u0980-\u09FF]/.test(cleanFolderInput)) {
-      cleanFolderInput = cleanFolderInput.replace(/[^\/]+$/, (match) => toSafeAsciiSlug(match));
+      cleanFolderInput = cleanFolderInput.replace(/[^\/]+$/, (match) => toSafeAsciiSlug(match, isShorts));
     }
 
     let derivedSlug = '';
     if (topicInput) {
-      derivedSlug = toSafeAsciiSlug(topicInput);
+      derivedSlug = toSafeAsciiSlug(topicInput, isShorts);
     } else if (storyText) {
       const firstPhrase = storyText.split(/[\n.!?]/)[0] || '';
-      derivedSlug = toSafeAsciiSlug(firstPhrase.slice(0, 30));
+      derivedSlug = toSafeAsciiSlug(firstPhrase.slice(0, 30), isShorts);
     } else if (f.srt.names && f.srt.names.length > 0) {
-      derivedSlug = toSafeAsciiSlug(f.srt.names[0].replace(/\.[^/.]+$/, ''));
+      derivedSlug = toSafeAsciiSlug(f.srt.names[0].replace(/\.[^/.]+$/, ''), isShorts);
     } else if (f.voice.names && f.voice.names.length > 0) {
-      derivedSlug = toSafeAsciiSlug(f.voice.names[0].replace(/\.[^/.]+$/, ''));
+      derivedSlug = toSafeAsciiSlug(f.voice.names[0].replace(/\.[^/.]+$/, ''), isShorts);
     }
 
     const folder = cleanFolderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
@@ -827,7 +839,7 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
 
     const isBroadTopic = Boolean(topicInput && !storyText && topicInput.trim().split(/\s+/).length <= 3);
     const broadTopicWarning = isBroadTopic
-      ? `\nTopic Clarification Guard: Topic "${topicInput}" is broad. Subagent 1/Director MUST present 2-3 specific narrative angle options (with reference video context) and lock user choice before drafting script.md (e.g. Option A: Classic Western/Cowboy comic standoff parody vs Option B: Historical documentary shootout case study).`
+      ? `\nTopic Clarification Guard: Topic "${topicInput}" is broad. Subagent 1/Director MUST run live yt-viral outlier research on "${topicInput}", present 2-3 top data-driven narrative angle options based on YouTube outlier performance & reference context, and lock user choice before drafting script.md.`
       : '';
 
     saveLocalState();
