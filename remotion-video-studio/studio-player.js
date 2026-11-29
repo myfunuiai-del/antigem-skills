@@ -57,10 +57,19 @@
           <!-- Viewport Screen -->
           <div id="spViewportCard" class="sp-viewport-card">
             <div id="spIframeWrap" class="sp-iframe-wrap">
-              <iframe id="spIframe" sandbox="allow-scripts allow-same-origin"></iframe>
-              <video id="spVideo" class="sp-video-player" playsinline style="display: none;"></video>
-              <div id="spSafeZone" class="sp-safe-zone">
-                <span class="sp-safe-zone-label">TikTok / Reels Safe Zone (9:16)</span>
+              <div id="spStage" class="sp-stage" title="ফ্রেম দেখতে ডানে-বামে ড্র্যাগ করুন">
+                <iframe id="spIframe" sandbox="allow-scripts allow-same-origin"></iframe>
+                <video id="spVideo" class="sp-video-player" playsinline style="display: none;"></video>
+                <div id="spSafeZone" class="sp-safe-zone">
+                  <div class="sp-safe-zone-box">
+                    <span class="sp-safe-zone-label">TikTok / Reels Safe Zone (9:16)</span>
+                  </div>
+                </div>
+                <!-- Direct Drag Frame Scrub HUD -->
+                <div id="spScrubHud" class="sp-scrub-hud" style="display: none;">
+                  <span class="hud-icon">⟷</span>
+                  <span id="spScrubHudText">F: 0 (0:00)</span>
+                </div>
               </div>
             </div>
           </div>
@@ -170,6 +179,9 @@
   const expandBtn = document.getElementById('spExpandBtn');
   const viewportCard = document.getElementById('spViewportCard');
   const iframeWrap = document.getElementById('spIframeWrap');
+  const stage = document.getElementById('spStage');
+  const scrubHud = document.getElementById('spScrubHud');
+  const scrubHudText = document.getElementById('spScrubHudText');
   const theatreOverlay = document.getElementById('spTheatreOverlay');
   const theatreTitle = document.getElementById('spTheatreTitle');
   const theatreExitBtn = document.getElementById('spTheatreExitBtn');
@@ -496,6 +508,12 @@
         totalFrames = Math.max(1, Math.round(video.duration * fps));
         scrubber.max = totalFrames;
         if (theatreScrubber) theatreScrubber.max = totalFrames;
+
+        // Adapt stage aspect-ratio to match the real video dimensions
+        if (video.videoWidth && video.videoHeight && stage) {
+          stage.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+        }
+        if (stage) stage.classList.remove('is-html');
         
         // Restore saved frame if available
         const savedF = parseInt(localStorage.getItem(STATE_KEY_FRAME) || '0', 10);
@@ -524,6 +542,11 @@
       video.style.display = 'none';
       iframe.style.display = 'block';
       iframe.src = `${filePath}?t=${Date.now()}`;
+
+      if (stage) {
+        stage.style.aspectRatio = '9 / 16';
+        stage.classList.add('is-html');
+      }
 
       totalFrames = 300;
       scrubber.max = totalFrames;
@@ -682,11 +705,90 @@
     seekFrame(f);
   });
 
-  // Tap on full screen theatre media to toggle play/pause
+  // --- Direct Touch / Mouse Drag Scrubbing (Slow Frame-by-Frame Precision Inspection) ---
+  let isDraggingStage = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartFrame = 0;
+  let dragWasPlaying = false;
+  let hudTimer = null;
+
+  function onStagePointerDown(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button, input, select')) return;
+
+    isDraggingStage = false;
+    dragStartX = e.clientX ?? (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+    dragStartY = e.clientY ?? (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+    dragStartFrame = currentFrame;
+    dragWasPlaying = isPlaying;
+
+    window.addEventListener('pointermove', onStagePointerMove, { passive: false });
+    window.addEventListener('pointerup', onStagePointerUp);
+    window.addEventListener('pointercancel', onStagePointerUp);
+  }
+
+  function onStagePointerMove(e) {
+    const curX = e.clientX ?? (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+    const curY = e.clientY ?? (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+    const dx = curX - dragStartX;
+    const dy = curY - dragStartY;
+
+    if (!isDraggingStage) {
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+        isDraggingStage = true;
+        if (isPlaying) stopPlay();
+        if (hudTimer) clearTimeout(hudTimer);
+        if (scrubHud) scrubHud.style.display = 'flex';
+      }
+    }
+
+    if (isDraggingStage) {
+      if (e.cancelable) e.preventDefault();
+
+      // Slow, high-precision scrubbing: ~7.5px horizontal movement moves 1 video frame
+      const frameDelta = Math.round(dx / 7.5);
+      const targetF = Math.max(0, Math.min(totalFrames, dragStartFrame + frameDelta));
+      seekFrame(targetF);
+
+      if (scrubHudText) {
+        const sign = frameDelta >= 0 ? '+' : '';
+        scrubHudText.textContent = `F:${targetF} (${timeCur.textContent}) [${sign}${frameDelta}]`;
+      }
+    }
+  }
+
+  function onStagePointerUp(e) {
+    window.removeEventListener('pointermove', onStagePointerMove);
+    window.removeEventListener('pointerup', onStagePointerUp);
+    window.removeEventListener('pointercancel', onStagePointerUp);
+
+    if (isDraggingStage) {
+      if (hudTimer) clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => {
+        if (scrubHud) scrubHud.style.display = 'none';
+      }, 500);
+      isDraggingStage = false;
+      return; // Drag completed; do not toggle play/pause!
+    }
+
+    // Single Tap / Click -> Toggle Play/Pause
+    if (dragWasPlaying) {
+      startPlay();
+    } else {
+      togglePlay();
+    }
+  }
+
+  if (stage) {
+    stage.addEventListener('pointerdown', onStagePointerDown);
+  }
+
+  // Tap on full screen theatre background outside stage
   if (theatreMediaBox) {
     theatreMediaBox.addEventListener('click', (e) => {
-      // Don't trigger if user clicked top/bottom bar
-      if (e.target.closest('.sp-theatre-top-bar') || e.target.closest('.sp-theatre-bottom-bar')) return;
+      // Don't trigger if user clicked inside controls or stage
+      if (e.target.closest('.sp-theatre-top-bar') || e.target.closest('.sp-theatre-bottom-bar') || e.target.closest('#spStage')) return;
       togglePlay();
     });
   }
