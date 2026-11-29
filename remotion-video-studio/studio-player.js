@@ -97,6 +97,39 @@
             </div>
           </div>
 
+          <!-- Audio Stems & Mix Balance Dock -->
+          <div class="sp-audio-dock">
+            <div class="sp-audio-dock-header">
+              <span class="sp-audio-dock-title">🎧 অডিও ব্যালেন্স ও সোলো:</span>
+              <span id="spAudioMixStatus" class="sp-audio-mix-status">মাস্টার মিক্স (সব চালু)</span>
+            </div>
+            <div class="sp-audio-chips">
+              <button id="spToggleVoice" class="sp-audio-chip active" title="ভয়েসওভার অন/অফ">
+                <span class="indicator">●</span>
+                <span>🎙️ ভয়েস</span>
+              </button>
+              <button id="spToggleBgm" class="sp-audio-chip active" title="BGM মিউজিক অন/অফ">
+                <span class="indicator">●</span>
+                <span>🎵 BGM</span>
+              </button>
+              <button id="spToggleSfx" class="sp-audio-chip active" title="SFX সাউন্ড অন/অফ">
+                <span class="indicator">●</span>
+                <span>💥 SFX</span>
+              </button>
+              <button id="spToggleSoloVoice" class="sp-audio-chip solo" title="শুধুমাত্র ভয়েসওভার শুনুন (ব্যালেন্স টেস্ট)">
+                <span>⚡ শুধু ভয়েস</span>
+              </button>
+              <button id="spToggleSoloBgm" class="sp-audio-chip solo" title="শুধুমাত্র BGM শুনুন">
+                <span>⚡ শুধু BGM</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden Stem Audio Elements -->
+          <audio id="spAudioVoice" preload="auto" style="display: none;"></audio>
+          <audio id="spAudioBgm" preload="auto" style="display: none;"></audio>
+          <audio id="spAudioSfx" preload="auto" style="display: none;"></audio>
+
           <!-- Compact Export Panel -->
           <div class="sp-export-panel">
             <div class="sp-field">
@@ -218,6 +251,17 @@
   const logText = document.getElementById('spLogText');
   const toast = document.getElementById('spToast');
 
+  // Audio Stem Elements
+  const audioVoice = document.getElementById('spAudioVoice');
+  const audioBgm = document.getElementById('spAudioBgm');
+  const audioSfx = document.getElementById('spAudioSfx');
+  const audioMixStatus = document.getElementById('spAudioMixStatus');
+  const toggleVoiceBtn = document.getElementById('spToggleVoice');
+  const toggleBgmBtn = document.getElementById('spToggleBgm');
+  const toggleSfxBtn = document.getElementById('spToggleSfx');
+  const toggleSoloVoiceBtn = document.getElementById('spToggleSoloVoice');
+  const toggleSoloBgmBtn = document.getElementById('spToggleSoloBgm');
+
   // State
   let isPlaying = false;
   let animReq = null;
@@ -229,6 +273,13 @@
   let lastTime = 0;
   let activeMode = 'html'; // 'html' or 'video'
   let isExpanded = false;
+
+  // Audio Stem Mix State
+  let currentAudioStems = {};
+  let isVoiceActive = true;
+  let isBgmActive = true;
+  let isSfxActive = true;
+  let activeSoloMode = null; // null, 'voice', 'bgm'
 
   // Show Toast Helper
   let toastTimer = null;
@@ -268,6 +319,7 @@
     modal.classList.add('open');
     try { localStorage.setItem(STATE_KEY_OPEN, '1'); } catch {}
     pushHistoryState('player_open');
+    setTimeout(scaleIframeToFit, 100);
     return loadProjects();
   }
 
@@ -312,10 +364,243 @@
       expandBtn.textContent = '⛶';
       try { localStorage.removeItem(STATE_KEY_FULLSCREEN); } catch {}
     }
+    setTimeout(scaleIframeToFit, 80);
   }
 
   expandBtn.addEventListener('click', () => toggleFullscreen());
   theatreExitBtn.addEventListener('click', () => toggleFullscreen(false));
+
+  // --- Auto-scale HTML scene iframe to fit 100% of viewport without clipping ---
+  function scaleIframeToFit() {
+    if (activeMode !== 'html' || !iframe) return;
+    try {
+      const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+      if (!doc || !doc.body) return;
+
+      const svg = doc.querySelector('svg');
+      let baseW = 720;
+      let baseH = 1280;
+
+      if (svg) {
+        if (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) {
+          baseW = svg.viewBox.baseVal.width;
+          baseH = svg.viewBox.baseVal.height;
+        } else if (svg.getAttribute('viewBox')) {
+          const parts = svg.getAttribute('viewBox').trim().split(/[\s,]+/);
+          if (parts.length === 4) {
+            baseW = parseFloat(parts[2]) || 720;
+            baseH = parseFloat(parts[3]) || 1280;
+          }
+        } else if (svg.getAttribute('width') && svg.getAttribute('height')) {
+          baseW = parseFloat(svg.getAttribute('width')) || 720;
+          baseH = parseFloat(svg.getAttribute('height')) || 1280;
+        }
+      }
+
+      const iframeW = iframe.clientWidth || iframe.offsetWidth;
+      const iframeH = iframe.clientHeight || iframe.offsetHeight;
+
+      if (!iframeW || !iframeH) return;
+
+      const scale = Math.min(iframeW / baseW, iframeH / baseH);
+
+      const docEl = doc.documentElement;
+      docEl.style.width = '100%';
+      docEl.style.height = '100%';
+      docEl.style.overflow = 'hidden';
+      docEl.style.margin = '0';
+      docEl.style.padding = '0';
+      docEl.style.display = 'flex';
+      docEl.style.alignItems = 'center';
+      docEl.style.justifyContent = 'center';
+
+      doc.body.style.width = `${baseW}px`;
+      doc.body.style.height = `${baseH}px`;
+      doc.body.style.position = 'absolute';
+      doc.body.style.top = '50%';
+      doc.body.style.left = '50%';
+      doc.body.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      doc.body.style.transformOrigin = 'center center';
+      doc.body.style.margin = '0';
+      doc.body.style.padding = '0';
+      doc.body.style.overflow = 'hidden';
+
+      if (svg) {
+        svg.style.width = `${baseW}px`;
+        svg.style.height = `${baseH}px`;
+        svg.style.maxWidth = 'none';
+        svg.style.maxHeight = 'none';
+        svg.style.display = 'block';
+      }
+    } catch (err) {
+      console.warn('scaleIframeToFit error:', err);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (activeMode === 'html') scaleIframeToFit();
+  });
+
+  // --- Audio Stem Mixing & Solo Engine ---
+  function syncAudioMix() {
+    if (!toggleVoiceBtn || !toggleBgmBtn || !toggleSfxBtn) return;
+
+    const hasVoice = Boolean(currentAudioStems.voice || currentAudioStems.videoVoiceOnly);
+    const hasBgm = Boolean(currentAudioStems.bgm || currentAudioStems.videoVoiceBgm);
+    const hasSfx = Boolean(currentAudioStems.sfx);
+
+    toggleVoiceBtn.style.opacity = hasVoice ? '1' : '0.45';
+    toggleBgmBtn.style.opacity = hasBgm ? '1' : '0.45';
+    toggleSfxBtn.style.opacity = hasSfx ? '1' : '0.45';
+
+    if (toggleSoloVoiceBtn) toggleSoloVoiceBtn.style.opacity = hasVoice ? '1' : '0.45';
+    if (toggleSoloBgmBtn) toggleSoloBgmBtn.style.opacity = hasBgm ? '1' : '0.45';
+
+    const voiceOn = isVoiceActive && activeSoloMode !== 'bgm';
+    const bgmOn = isBgmActive && activeSoloMode !== 'voice';
+    const sfxOn = isSfxActive && !activeSoloMode;
+
+    toggleVoiceBtn.classList.toggle('active', voiceOn);
+    toggleVoiceBtn.classList.toggle('muted', !voiceOn);
+
+    toggleBgmBtn.classList.toggle('active', bgmOn);
+    toggleBgmBtn.classList.toggle('muted', !bgmOn);
+
+    toggleSfxBtn.classList.toggle('active', sfxOn);
+    toggleSfxBtn.classList.toggle('muted', !sfxOn);
+
+    if (toggleSoloVoiceBtn) {
+      toggleSoloVoiceBtn.classList.toggle('active', activeSoloMode === 'voice');
+    }
+    if (toggleSoloBgmBtn) {
+      toggleSoloBgmBtn.classList.toggle('active', activeSoloMode === 'bgm');
+    }
+
+    if (audioMixStatus) {
+      if (activeSoloMode === 'voice') {
+        audioMixStatus.textContent = 'সোলো: শুধুমাত্র ভয়েসওভার';
+      } else if (activeSoloMode === 'bgm') {
+        audioMixStatus.textContent = 'সোলো: শুধুমাত্র BGM মিউজিক';
+      } else if (!voiceOn && !bgmOn && !sfxOn) {
+        audioMixStatus.textContent = 'সব অডিও মিউট';
+      } else {
+        const parts = [];
+        if (voiceOn) parts.push('ভয়েস');
+        if (bgmOn) parts.push('BGM');
+        if (sfxOn) parts.push('SFX');
+        audioMixStatus.textContent = `মিক্স: ${parts.join(' + ') || 'নিস্তব্ধ'}`;
+      }
+    }
+
+    // Audio elements volume / mute
+    if (audioVoice) {
+      audioVoice.muted = isMuted || !voiceOn;
+    }
+    if (audioBgm) {
+      audioBgm.muted = isMuted || !bgmOn;
+    }
+    if (audioSfx) {
+      audioSfx.muted = isMuted || !sfxOn;
+    }
+
+    // For Video Playback Mode:
+    if (activeMode === 'video' && video) {
+      const cur = video.currentTime;
+      let targetSrc = null;
+
+      if (activeSoloMode === 'voice') {
+        targetSrc = currentAudioStems.videoVoiceOnly || null;
+      } else if (activeSoloMode === 'bgm') {
+        video.muted = true;
+        if (audioBgm && audioBgm.src) {
+          audioBgm.muted = isMuted;
+          audioBgm.currentTime = cur;
+          if (isPlaying && audioBgm.paused) audioBgm.play().catch(() => {});
+        }
+        return;
+      } else {
+        if (!voiceOn && !bgmOn && !sfxOn) {
+          video.muted = true;
+          return;
+        } else {
+          video.muted = isMuted;
+        }
+
+        if (isVoiceActive && isBgmActive && isSfxActive && currentAudioStems.videoFull) {
+          targetSrc = currentAudioStems.videoFull;
+        } else if (isVoiceActive && isBgmActive && !isSfxActive && currentAudioStems.videoVoiceBgm) {
+          targetSrc = currentAudioStems.videoVoiceBgm;
+        } else if (isVoiceActive && !isBgmActive && !isSfxActive && currentAudioStems.videoVoiceOnly) {
+          targetSrc = currentAudioStems.videoVoiceOnly;
+        } else if (!isVoiceActive && currentAudioStems.videoSilent) {
+          targetSrc = currentAudioStems.videoSilent;
+        }
+      }
+
+      if (targetSrc && !video.src.endsWith(targetSrc)) {
+        const wasPlaying = isPlaying;
+        video.src = targetSrc;
+        video.currentTime = cur;
+        if (wasPlaying) video.play().catch(() => {});
+      }
+    }
+  }
+
+  // Audio Buttons Listeners
+  if (toggleVoiceBtn) {
+    toggleVoiceBtn.addEventListener('click', () => {
+      activeSoloMode = null;
+      isVoiceActive = !isVoiceActive;
+      syncAudioMix();
+    });
+  }
+  if (toggleBgmBtn) {
+    toggleBgmBtn.addEventListener('click', () => {
+      activeSoloMode = null;
+      isBgmActive = !isBgmActive;
+      syncAudioMix();
+    });
+  }
+  if (toggleSfxBtn) {
+    toggleSfxBtn.addEventListener('click', () => {
+      activeSoloMode = null;
+      isSfxActive = !isSfxActive;
+      syncAudioMix();
+    });
+  }
+  if (toggleSoloVoiceBtn) {
+    toggleSoloVoiceBtn.addEventListener('click', () => {
+      if (activeSoloMode === 'voice') {
+        activeSoloMode = null;
+      } else {
+        activeSoloMode = 'voice';
+        isVoiceActive = true;
+      }
+      syncAudioMix();
+    });
+  }
+  if (toggleSoloBgmBtn) {
+    toggleSoloBgmBtn.addEventListener('click', () => {
+      if (activeSoloMode === 'bgm') {
+        activeSoloMode = null;
+      } else {
+        activeSoloMode = 'bgm';
+        isBgmActive = true;
+      }
+      syncAudioMix();
+    });
+  }
+
+  if (audioVoice) {
+    audioVoice.onloadedmetadata = () => {
+      if (activeMode === 'html' && audioVoice.duration && Number.isFinite(audioVoice.duration)) {
+        totalFrames = Math.max(totalFrames, Math.round(audioVoice.duration * fps));
+        scrubber.max = totalFrames;
+        if (theatreScrubber) theatreScrubber.max = totalFrames;
+        updateTimeDisplay(currentFrame, totalFrames);
+      }
+    };
+  }
 
   // --- Android Double Back to Home / Back Button Handling ---
   let lastBackPressTime = 0;
@@ -417,7 +702,15 @@
       const data = await res.json();
 
       fileSelect.innerHTML = '';
-      const { htmlScenes, renderedVideos } = data;
+      const { htmlScenes, renderedVideos, audioStems } = data;
+
+      // Store Audio Stems for mix balancing & soloing
+      currentAudioStems = audioStems || {};
+      if (audioVoice) audioVoice.src = currentAudioStems.voice ? `${currentAudioStems.voice}?t=${Date.now()}` : '';
+      if (audioBgm) audioBgm.src = currentAudioStems.bgm ? `${currentAudioStems.bgm}?t=${Date.now()}` : '';
+      if (audioSfx) audioSfx.src = currentAudioStems.sfx ? `${currentAudioStems.sfx}?t=${Date.now()}` : '';
+
+      syncAudioMix();
 
       // Group 1: Rendered MP4s (Recommended for direct playback)
       if (renderedVideos && renderedVideos.length > 0) {
@@ -538,6 +831,7 @@
 
       iframe.onload = () => {
         try {
+          scaleIframeToFit();
           const win = iframe.contentWindow;
           const savedF = parseInt(localStorage.getItem(STATE_KEY_FRAME) || '0', 10);
           if (win && win.setFrame) {
@@ -558,6 +852,8 @@
         exportBtn.innerHTML = '⚡ MP4 রেন্ডার (GPU)';
       }
     }
+
+    syncAudioMix();
   }
 
   // Play / Pause Logic
@@ -573,7 +869,34 @@
       video.play().catch(e => {
         console.warn('Playback error / Autoplay blocked:', e);
       });
+      if (activeSoloMode === 'bgm' && audioBgm && audioBgm.src) {
+        audioBgm.currentTime = video.currentTime;
+        audioBgm.playbackRate = playbackSpeed;
+        audioBgm.play().catch(() => {});
+      }
       return;
+    }
+
+    // HTML Scene Mode: Synchronize audio stems with animation loop
+    const timeSec = currentFrame / fps;
+    const voiceOn = isVoiceActive && activeSoloMode !== 'bgm';
+    const bgmOn = isBgmActive && activeSoloMode !== 'voice';
+    const sfxOn = isSfxActive && !activeSoloMode;
+
+    if (audioVoice && audioVoice.src && voiceOn) {
+      audioVoice.currentTime = timeSec;
+      audioVoice.playbackRate = playbackSpeed;
+      audioVoice.play().catch(() => {});
+    }
+    if (audioBgm && audioBgm.src && bgmOn) {
+      audioBgm.currentTime = timeSec;
+      audioBgm.playbackRate = playbackSpeed;
+      audioBgm.play().catch(() => {});
+    }
+    if (audioSfx && audioSfx.src && sfxOn) {
+      audioSfx.currentTime = timeSec;
+      audioSfx.playbackRate = playbackSpeed;
+      audioSfx.play().catch(() => {});
     }
 
     lastTime = performance.now();
@@ -584,6 +907,9 @@
       currentFrame += deltaSec * fps * playbackSpeed;
       if (currentFrame >= totalFrames) {
         currentFrame = 0;
+        if (audioVoice) audioVoice.currentTime = 0;
+        if (audioBgm) audioBgm.currentTime = 0;
+        if (audioSfx) audioSfx.currentTime = 0;
       }
       seekFrame(Math.round(currentFrame));
       animReq = requestAnimationFrame(loop);
@@ -599,6 +925,9 @@
     if (theatrePlayBtn) theatrePlayBtn.textContent = '▶ প্লে';
     if (animReq) cancelAnimationFrame(animReq);
     if (video) video.pause();
+    if (audioVoice) audioVoice.pause();
+    if (audioBgm) audioBgm.pause();
+    if (audioSfx) audioSfx.pause();
   }
 
   function togglePlay() {
@@ -625,6 +954,10 @@
   function toggleMute() {
     isMuted = !isMuted;
     if (video) video.muted = isMuted;
+    if (audioVoice) audioVoice.muted = isMuted || !isVoiceActive || activeSoloMode === 'bgm';
+    if (audioBgm) audioBgm.muted = isMuted || !isBgmActive || activeSoloMode === 'voice';
+    if (audioSfx) audioSfx.muted = isMuted || !isSfxActive || Boolean(activeSoloMode);
+
     const icon = isMuted ? '🔇' : '🔊';
     muteBtn.textContent = icon;
     muteBtn.classList.toggle('active-pill', isMuted);
@@ -646,6 +979,9 @@
     speedBtn.textContent = text;
     if (theatreSpeedBtn) theatreSpeedBtn.textContent = text;
     if (activeMode === 'video' && video) video.playbackRate = playbackSpeed;
+    if (audioVoice) audioVoice.playbackRate = playbackSpeed;
+    if (audioBgm) audioBgm.playbackRate = playbackSpeed;
+    if (audioSfx) audioSfx.playbackRate = playbackSpeed;
   }
   speedBtn.addEventListener('click', cycleSpeed);
   if (theatreSpeedBtn) theatreSpeedBtn.addEventListener('click', (e) => {
@@ -677,7 +1013,15 @@
 
     if (activeMode === 'video') {
       video.currentTime = f / fps;
+      if (activeSoloMode === 'bgm' && audioBgm && audioBgm.src) {
+        audioBgm.currentTime = f / fps;
+      }
     } else {
+      const timeSec = f / fps;
+      if (audioVoice && audioVoice.src) audioVoice.currentTime = timeSec;
+      if (audioBgm && audioBgm.src) audioBgm.currentTime = timeSec;
+      if (audioSfx && audioSfx.src) audioSfx.currentTime = timeSec;
+
       try {
         const win = iframe.contentWindow;
         if (win && win.setFrame) {

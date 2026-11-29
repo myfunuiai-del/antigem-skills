@@ -231,7 +231,7 @@
   pointer-events: none;
 }
 .sp-stage.is-html iframe {
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .sp-video-player {
@@ -325,6 +325,98 @@
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid #1e2634;
+}
+
+/* Audio Stems & Mix Balance Dock */
+.sp-audio-dock {
+  background: #0d121c;
+  border: 1px solid #1c2638;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-audio-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sp-audio-dock-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sp-audio-mix-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.sp-audio-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sp-audio-chip {
+  background: #141b27;
+  border: 1px solid #273449;
+  color: #94a3b8;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+
+.sp-audio-chip .indicator {
+  font-size: 0.55rem;
+  color: #64748b;
+  transition: color 0.15s;
+}
+
+.sp-audio-chip.active {
+  background: #1e293b;
+  border-color: #38bdf8;
+  color: #f8fafc;
+}
+
+.sp-audio-chip.active .indicator {
+  color: #22c55e;
+}
+
+.sp-audio-chip.muted {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.sp-audio-chip.solo {
+  border-color: #e5a93c;
+  color: #e5a93c;
+  background: rgba(229, 169, 60, 0.1);
+}
+
+.sp-audio-chip.solo:hover,
+.sp-audio-chip.solo.active {
+  background: #e5a93c;
+  color: #000;
+  font-weight: 700;
 }
 .sp-scrubber-row {
   display: flex;
@@ -574,6 +666,7 @@
   object-fit: contain;
   border: none;
   background: #000;
+  pointer-events: none;
 }
 
 /* Theatre Bottom Floating Controls */

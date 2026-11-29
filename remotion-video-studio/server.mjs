@@ -743,6 +743,76 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
+        const resultDir = path.join(projDir, 'result');
+        if (fs.existsSync(resultDir)) {
+          for (const f of fs.readdirSync(resultDir)) {
+            if (f.endsWith('.mp4')) {
+              files.renderedVideos.push({ name: f, path: `/projects/${projName}/result/${f}` });
+            }
+          }
+        }
+
+        // Scan audio stems & multi-pass video tracks
+        const audioStems = {
+          voice: null,
+          bgm: null,
+          sfx: null,
+          videoSilent: null,
+          videoVoiceOnly: null,
+          videoVoiceBgm: null,
+          videoFull: null
+        };
+
+        const voiceCandidates = [
+          path.join(projDir, 'project', 'voice_master.mp3'),
+          path.join(projDir, 'project', 'voice_raw.mp3'),
+          path.join(projDir, 'export', 'voice.mp3')
+        ];
+        for (const vc of voiceCandidates) {
+          if (fs.existsSync(vc)) {
+            audioStems.voice = vc.replace(path.join(os.homedir(), 'remotion-studio'), '');
+            break;
+          }
+        }
+
+        if (fs.existsSync(resultDir)) {
+          for (const f of fs.readdirSync(resultDir)) {
+            if (f.endsWith('_sfx_track.wav') || f.endsWith('_sfx_track_in_mix_level.wav')) {
+              audioStems.sfx = `/projects/${projName}/result/${f}`;
+              break;
+            }
+          }
+        }
+
+        const bgmCandidates = [
+          path.join(projDir, 'project', 'bgm.mp3'),
+          path.join(projDir, 'project', 'bgm.wav'),
+          path.join(projDir, 'assets', 'bgm.mp3')
+        ];
+        for (const bc of bgmCandidates) {
+          if (fs.existsSync(bc)) {
+            audioStems.bgm = bc.replace(path.join(os.homedir(), 'remotion-studio'), '');
+            break;
+          }
+        }
+
+        if (fs.existsSync(exportDir)) {
+          for (const f of fs.readdirSync(exportDir)) {
+            if (f.includes('silent') && f.endsWith('.mp4')) {
+              audioStems.videoSilent = `/projects/${projName}/export/${f}`;
+            } else if (f.includes('with_voice') && f.endsWith('.mp4')) {
+              audioStems.videoVoiceOnly = `/projects/${projName}/export/${f}`;
+            } else if (f.includes('voice_bgm') && f.endsWith('.mp4')) {
+              audioStems.videoVoiceBgm = `/projects/${projName}/export/${f}`;
+            }
+          }
+        }
+        if (files.renderedVideos.length > 0) {
+          audioStems.videoFull = files.renderedVideos[0].path;
+        }
+
+        files.audioStems = audioStems;
+
         return sendJson(res, 200, files);
       } catch (err) {
         return sendJson(res, 500, { error: err.message });
@@ -758,6 +828,19 @@ const server = http.createServer(async (req, res) => {
 
     const ext = path.extname(fullPath).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
+
+    if (ext === '.html') {
+      let htmlContent = fs.readFileSync(fullPath, 'utf8');
+      // Rewrite local file:/// paths to relative HTTP paths so browser can load ES modules & fonts over HTTP!
+      htmlContent = htmlContent.replace(/file:\/\/\/data\/user\/0\/ai\.antigem\/files\/home\/remotion-studio\//g, '/');
+      const buf = Buffer.from(htmlContent, 'utf8');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': buf.length,
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      });
+      return res.end(buf);
+    }
     const stat = fs.statSync(fullPath);
     const range = req.headers.range;
     if (range) {
