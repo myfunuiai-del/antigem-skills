@@ -789,8 +789,8 @@ Step 1 - Subagent 1 (Script, Audio & Rhythm Lead):
   - Worker 1C (playbook 'w1c_voice_srt') -> assets/audio/voiceover.mp3 & subtitles.srt
   - Worker 1D (playbook 'w1d_beat_sync') -> project/storyboard.json
 Step 2 - Subagent 2 (Art & Asset Director — Zero Missing Scenes):
-  - Worker 2A: Spawns dedicated subagent per main character (playbook 'w2a_char_rig') -> saves to assets/chars/
-  - Worker 2B: Spawns dedicated subagent for EVERY scene in storyboard.json (playbook 'w2b_scene_art') -> saves to assets/scenes/scene[ID].svg
+  - Worker 2A (Characters): Spawns dedicated subagent per main character (Subagent 2A-1 for Lead Character, 2A-2 for Supporting Char, etc. via playbook 'w2a_char_rig') -> saves to assets/chars/
+  - Worker 2B (Scenes): Spawns a dedicated subagent for EVERY scene in storyboard.json (Subagent 2B-S1 for Scene 1, 2B-S2 for Scene 2... 2B-SN for Scene N via playbook 'w2b_scene_art') -> saves to assets/scenes/scene[ID].svg
   - Worker 2C: Cartography (playbook 'w2c_map_route') -> saves to assets/maps/
   - Subagent 2 registers each asset via "python3 ~/remotion-studio/scripts/orchestrator.py register-asset ${folder} --type <type> --id <id> --path <rel_path>".
 Step 3 - Subagent 3 (Motion & QC Lead):
