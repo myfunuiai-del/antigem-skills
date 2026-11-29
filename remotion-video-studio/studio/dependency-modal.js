@@ -166,7 +166,10 @@
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                 <span class="dep-sec-label" style="margin:0;">অ্যানিমেশন স্টাইল ও অ্যানিমেশন স্কিল</span>
-                <button type="button" class="dep-sc-btn" id="depOpenPreviewBtn" style="padding:4px 10px;font-size:0.74rem;color:#fde68a;border-color:rgba(245,185,66,0.45);background:rgba(245,185,66,0.1);">🎬 ১০টি লাইভ প্রিভিউ</button>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="dep-sc-btn" id="depAutoDetectBtn" title="গল্প বা টপিকের প্রথম ক্লু দেখে অটো স্টাইল সিলেক্ট করুন" style="padding:4px 9px;font-size:0.74rem;color:#6ee7b7;border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);">✨ অটো-ডিটেক্ট</button>
+                  <button type="button" class="dep-sc-btn" id="depOpenPreviewBtn" style="padding:4px 10px;font-size:0.74rem;color:#fde68a;border-color:rgba(245,185,66,0.45);background:rgba(245,185,66,0.1);">🎬 ১০টি লাইভ প্রিভিউ</button>
+                </div>
               </div>
               <div class="dep-grid-2">
                 <select id="depStyle" class="dep-select">
@@ -769,12 +772,31 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
       ? `AUTO-RESUME ACTIVE (${depState.resumeInfo.source}): Phase ${depState.resumeInfo.completedPhase} is ALREADY DONE. Skip completed phases and START directly from Phase ${depState.resumeInfo.nextPhase} reading existing JSONs in ${folder}/project/.`
       : '';
 
+    // Extract Primary Narrative Signal (First Clue that establishes core topic & mood)
+    let primaryClue = '';
+    if (topicInput) {
+      primaryClue = `Topic: "${topicInput}"`;
+    } else if (storyText) {
+      const firstLines = storyText.split('\n').filter(l => l.trim().length > 0).slice(0, 2).join(' ') || storyText.slice(0, 120);
+      primaryClue = `Story Opening Hook: "${firstLines.slice(0, 140)}..."`;
+    } else if (visualNotes) {
+      primaryClue = `Visual Direction / SRT Clue: "${visualNotes.slice(0, 120)}..."`;
+    } else if (f.srt.names && f.srt.names.length > 0) {
+      primaryClue = `SRT Subtitle File: "${f.srt.names[0]}"`;
+    } else if (f.voice.names && f.voice.names.length > 0) {
+      primaryClue = `Voiceover File: "${f.voice.names[0]}"`;
+    } else {
+      primaryClue = `Genre / Folder Context: "${genreVal}" (${folder})`;
+    }
+
     saveLocalState();
 
     const sections = [];
     const headerLines = [];
     headerLines.push(`Project Folder: ${folder}`);
     headerLines.push(`Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}`);
+    headerLines.push(`Primary Signal (First Clue): ${primaryClue}`);
+    headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before spawning subagents.`);
     if (present.length > 0) {
       headerLines.push(`Existing Assets (✓): ${present.join(' | ')}`);
     }
@@ -819,6 +841,54 @@ Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First 
     const genBtn = document.getElementById('depGenBtn');
     const copyBtn = document.getElementById('depCopyBtn');
     const openPreviewBtn = document.getElementById('depOpenPreviewBtn');
+    const autoDetectBtn = document.getElementById('depAutoDetectBtn');
+
+    if (autoDetectBtn) {
+      autoDetectBtn.addEventListener('click', () => {
+        const storyVal = document.getElementById('depStoryText')?.value.trim() || '';
+        const topicVal = document.getElementById('depTopicInput')?.value.trim() || '';
+        const notesVal = document.getElementById('depVisualNotes')?.value.trim() || '';
+        const genreVal = document.getElementById('depGenre')?.value || '';
+        const styleSel = document.getElementById('depStyle');
+        const animSel = document.getElementById('depAnimSkill');
+        
+        const corpus = [topicVal, storyVal, notesVal, genreVal].filter(Boolean).join(' ').toLowerCase();
+        
+        let targetVal = '';
+        let targetSkill = 'animation-styles';
+        if (/(ইতিহাস|যুদ্ধ|চীন|জাপান|বাংলাদেশ|একাত্তর|রাজা|সম্রাট|সুলতান|নবাব|history|war|ancient|empire|battle|military|documentary|biography)/i.test(corpus) || genreVal.includes('Documentary')) {
+          targetVal = 'Editorial Documentary Collage';
+          targetSkill = '';
+        } else if (/(কম্পিউটার|প্রোগ্রামিং|টারমাক্স|কোডিং|এআই|রোবট|বিজ্ঞান|সফটওয়্যার|tech|ai|code|coding|cyber|future|robot|terminal)/i.test(corpus)) {
+          targetVal = '2D Vector + Three.js Motion';
+          targetSkill = '';
+        } else if (/(টাকা|ব্যবসা|সফলতা|আয়|মনস্তত্ত্ব|মানি|money|business|finance|rich|success|psychology|facts|growth)/i.test(corpus) || genreVal.includes('Facts') || genreVal.includes('Explainer')) {
+          targetVal = 'Kurzgesagt style (/kurzgesagt — bold flat vector, rich gradients, rim light & glow)';
+        } else if (/(গল্প|রাজপুত্র|পরীর|গ্রাম|নদী|স্মৃতি|গ্রামের|fairytale|nostalgia|childhood|village|tale)/i.test(corpus) || genreVal.includes('Storytelling')) {
+          targetVal = 'Anime Watercolor (/anime — dreamy watercolour sky, soft painted clouds, drifting petals)';
+        } else if (/(মাটি|ক্লে|পুতুল|clay|claymation)/i.test(corpus)) {
+          targetVal = 'Claymation (/claymation — plasticine stop-motion, 12fps squash & stretch, warm studio lighting)';
+        } else if (/(কাগজ|পেপার|কাটআউট|paper|papercut)/i.test(corpus)) {
+          targetVal = 'Paper Cut-out (/papercut — torn paper edges, layered drop shadows, pop-up motion)';
+        } else {
+          targetVal = 'Kurzgesagt style (/kurzgesagt — bold flat vector, rich gradients, rim light & glow)';
+        }
+
+        if (styleSel && targetVal) {
+          styleSel.value = targetVal;
+          if (targetSkill && animSel) {
+            animSel.value = targetSkill;
+            syncCustomAnimInput();
+          }
+          autoDetectBtn.textContent = '✓ অটো-সিলেক্টেড!';
+          autoDetectBtn.style.color = '#34d399';
+          setTimeout(() => {
+            autoDetectBtn.textContent = '✨ অটো-ডিটেক্ট';
+            autoDetectBtn.style.color = '#6ee7b7';
+          }, 2000);
+        }
+      });
+    }
 
     // Live 10-Style Animation Preview Drawer Overlay
     const previewOverlay = document.createElement('div');
