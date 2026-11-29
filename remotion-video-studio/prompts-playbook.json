@@ -163,7 +163,7 @@
     "tool": "Edge-TTS + Whisper/ASR",
     "optional": false,
     "output": "assets/audio/voiceover.mp3 & assets/audio/subtitles.srt",
-    "prompt": "project/script.md ও project/audio.md পড়ে প্রাকৃতিক ভয়েসওভার অডিও তৈরি করে assets/audio/voiceover.mp3-এ সেভ করো এবং প্রতিটি শব্দের নিখুঁত মিলিসেকেন্ড টাইমস্ট্যাম্প দিয়ে assets/audio/subtitles.srt তৈরি করে ডিস্কে সেভ করো। ভয়েস সিন্থেসিসের সময় কথ্য ক্রিয়ার ও-কার ফোনোটিক নিয়ম (normalize_bengali_phonetics) নিশ্চিত করবে।"
+    "prompt": "ভয়েসওভার ও টাইম-সিঙ্কড সাবটাইটেল তৈরি করো। কঠোর নিয়ম (STRICT PIPELINE ORDER): যদি TTS দিয়ে নতুন ভয়েস বানাতে হয়, তবে আগে স্ক্রিপ্ট থেকে সঠিক বানান ও কথ্য উচ্চারণসহ assets/audio/subtitles.srt ফাইল তৈরি/ফিক্স করে নাও, তারপর সেই ফিক্সড SRT/টেক্সট দিয়ে Edge-TTS বা voice_engine.py চালিয়ে assets/audio/voiceover.mp3 তৈরি করো। এতে অডিও ও সাবটাইটেল ১০০% সিঙ্কে থাকবে এবং কোনো রোবটিক বা ভুল উচ্চারণ হবে না।"
   },
   "w1d_beat_sync": {
     "title": "Worker 1D: বিট-সিঙ্ক ও স্টোরিবোর্ড",
