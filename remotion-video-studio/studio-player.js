@@ -753,7 +753,7 @@
 
       if (scrubHudText) {
         const sign = frameDelta >= 0 ? '+' : '';
-        scrubHudText.textContent = `F:${targetF} (${timeCur.textContent}) [${sign}${frameDelta}]`;
+        scrubHudText.textContent = `F: ${targetF} • ${timeCur.textContent} (${sign}${frameDelta}f)`;
       }
     }
   }

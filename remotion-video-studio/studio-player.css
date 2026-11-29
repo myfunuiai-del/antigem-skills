@@ -49,6 +49,8 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 52px); /* Prevents mobile address bar from clipping header */
+  box-sizing: border-box;
 }
 .studio-player-modal.open {
   opacity: 1;
@@ -61,8 +63,8 @@
   border-radius: 18px 18px 0 0;
   width: 100%;
   max-width: 720px;
-  height: 96vh;
-  max-height: 96vh;
+  height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.6);
@@ -77,12 +79,12 @@
 @media (min-width: 740px) {
   .studio-player-modal {
     align-items: center;
-    padding: 16px;
+    padding: 20px;
   }
   .studio-player-container {
     border-radius: 16px;
-    height: 92vh;
-    max-height: 92vh;
+    height: 90vh;
+    max-height: 90vh;
     transform: scale(0.96);
   }
   .studio-player-modal.open .studio-player-container {
@@ -187,9 +189,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 48vh;
-  min-height: 350px;
-  max-height: 54vh;
+  height: 44vh;
+  min-height: 320px;
+  max-height: 48vh;
   width: 100%;
   flex-shrink: 0;
 }
@@ -262,52 +264,56 @@
   bottom: 20%;
   left: 6%;
   right: 18%;
-  border: 2px dashed #f59e0b;
+  border: 2px dashed rgba(245, 158, 11, 0.6);
   border-radius: 8px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.40); /* 40% transparency */
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 .sp-safe-zone-label {
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.40); /* 40% transparency */
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #f59e0b;
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.68rem;
   font-weight: 700;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   text-align: center;
   pointer-events: none;
+  white-space: nowrap;
 }
 
-/* Direct Drag Scrub HUD Overlay */
+/* Direct Drag Scrub HUD Overlay - 40% Transparency */
 .sp-scrub-hud {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(229, 169, 60, 0.6);
+  background: rgba(15, 23, 42, 0.40); /* 40% transparency requested */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(229, 169, 60, 0.45);
   color: #fff;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 20px;
   display: flex;
   align-items: center;
   gap: 8px;
   font-family: monospace;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 20;
+  white-space: nowrap;
 }
 .sp-scrub-hud .hud-icon {
   color: #e5a93c;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 /* Compact Controls Dock */
