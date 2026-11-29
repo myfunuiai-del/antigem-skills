@@ -262,11 +262,15 @@ def verify_disk(project_dir: Path):
 
     if total_checked == 0:
         print("  (No assets registered yet)")
+        return True
     elif all_ok:
         print(f"\n✓ ALL {total_checked} ASSETS VERIFIED ON DISK! Zero file loss.")
+        return True
     else:
         print(f"\n❌ DISK VERIFICATION FAILED. Some files are missing or empty.")
-        sys.exit(1)
+        if __name__ == "__main__":
+            sys.exit(1)
+        return False
 
 def main():
     parser = argparse.ArgumentParser(description="Deterministic Multi-Tier Subagent Orchestrator")

@@ -367,10 +367,45 @@ async def generate_voice(
     return metadata
 
 
+def fix_srt_phonetics(srt_path: str | Path, out_path: str | Path | None = None) -> str:
+    """
+    Reads an existing SRT file, applies Bengali conversational 'o-kar' phonetic rules
+    to the subtitle text lines while keeping timestamps and sequence indices 100% untouched.
+    """
+    srt_path = Path(srt_path).resolve()
+    if not srt_path.exists():
+        raise FileNotFoundError(f"SRT file not found: {srt_path}")
+
+    content = srt_path.read_text(encoding="utf-8")
+    blocks = content.strip().split("\n\n")
+    fixed_blocks = []
+    extracted_texts = []
+
+    for b in blocks:
+        lines = b.strip().split("\n")
+        if len(lines) >= 3:
+            seq = lines[0]
+            timing = lines[1]
+            text_part = "\n".join(lines[2:])
+            normalized_text = normalize_bengali_phonetics(text_part)
+            fixed_blocks.append(f"{seq}\n{timing}\n{normalized_text}")
+            extracted_texts.append(normalized_text)
+        else:
+            fixed_blocks.append(b)
+
+    fixed_srt = "\n\n".join(fixed_blocks) + "\n"
+    target_out = Path(out_path).resolve() if out_path else srt_path
+    target_out.parent.mkdir(parents=True, exist_ok=True)
+    target_out.write_text(fixed_srt, encoding="utf-8")
+    return " ".join(extracted_texts)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Edge-TTS Character & Emotion Voice Engine for Remotion Studio")
     parser.add_argument("-t", "--text", help="Text to speak")
     parser.add_argument("-f", "--file", help="Text file to read")
+    parser.add_argument("--from-srt", help="Read dialogue directly from an existing .srt file (fixes phonetics & synthesizes voice)")
+    parser.add_argument("--fix-srt-only", help="Fix phonetics in an existing SRT file without generating audio")
     parser.add_argument("-p", "--persona", choices=list(PERSONAS.keys()), default="narrator",
                         help="Character preset (child, grandpa, grandma, young_woman, narrator, etc.)")
     parser.add_argument("-e", "--emotion", choices=list(EMOTIONS.keys()), default="neutral",
@@ -382,6 +417,12 @@ def main():
     parser.add_argument("--list-emotions", action="store_true", help="List all available emotions")
 
     args = parser.parse_args()
+
+    if args.fix_srt_only:
+        print(f"🔧 Normalizing Bengali phonetics in SRT: {args.fix_srt_only}...")
+        fix_srt_phonetics(args.fix_srt_only, args.srt or args.fix_srt_only)
+        print(f"✓ Fixed SRT saved: {args.srt or args.fix_srt_only}")
+        return
 
     if args.list_personas:
         print("\n=== Available Voice Personas ===")
@@ -398,7 +439,11 @@ def main():
         return
 
     text = args.text
-    if args.file:
+    if args.from_srt:
+        srt_p = Path(args.from_srt)
+        print(f"📄 Reading and normalizing script from SRT: {srt_p}...")
+        text = fix_srt_phonetics(srt_p, args.srt or srt_p)
+    elif args.file:
         file_path = Path(args.file)
         if not file_path.exists():
             print(f"ERROR: File not found: {file_path}", file=sys.stderr)

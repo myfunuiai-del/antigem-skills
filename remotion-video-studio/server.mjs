@@ -132,7 +132,7 @@ function ensureProjectSkill(targetDir) {
 }
 
 function browseDir(targetDir) {
-  const dir = path.resolve(targetDir || defaultStartDir());
+  const dir = resolveHome(targetDir) || defaultStartDir();
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   const folders = [];
   let fileCount = 0;
@@ -243,7 +243,7 @@ function createNewProject(parentDir, rawName) {
 }
 
 function scanDir(targetDir) {
-  const dir = path.resolve(targetDir);
+  const dir = resolveHome(targetDir);
   const all = walkFiles(dir, 2);
   const result = {
     dir,
