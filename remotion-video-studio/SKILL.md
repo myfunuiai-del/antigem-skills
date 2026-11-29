@@ -99,6 +99,7 @@ Whenever creating or processing a video project, ALWAYS isolate everything into 
 
 ### Phase 3: Motion & 4-Point Still QC (Visual Inspection)
 - **Worker 3A, 3B, 3C:** Wire `src/scene.html`, offline font `HindSiliguriFixed`, kinetic typography `[bracket]` parser, and frame-pure `window.setFrame(frame)` motion.
+  - *Zero-Token TSX Template Reuse:* Whenever a ready-made motion graphic, kinetic text, card, or chart fits the scene, reuse `.tsx` templates from `~/remotion-studio/animation-assets/remotion-templates/templates/` and bundle directly to `src/scene.html` via `node ~/remotion-studio/scripts/tsx-to-html.mjs <input.tsx> <output.html>`.
 - **Worker 3D (Still QC Inspector):** Renders 4 high-res keyframe PNG stills using headless renderer:
   1. `qc/still_1_hook.png` (Frame 15 opening visual hook)
   2. `qc/still_2_mid.png` (Mid-scene action/character)
