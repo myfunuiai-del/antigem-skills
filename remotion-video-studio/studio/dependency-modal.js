@@ -25,7 +25,7 @@
     installedSkills: [...DEFAULT_VIDEO_SKILLS],
     selectedSkills: new Set(['beat-sync-editing', 'svg-generator', 'remotion-video-studio', 'real-sfx', 'yt-package', 'yt-chapters']),
     storyMode: 'story',
-    execMode: 'subagent',
+    execMode: 'single',
     opts: {
       map: false,
       realsfx: true,
@@ -825,8 +825,12 @@ Execute ONE phase at a time. At the start of each phase, read its full Mind-Map 
 - Phase 3 (Motion & Still QC): Follow playbook [${s3Keys.join(', ')}] -> code src/scene.html & render 4 PNG stills for QC -> save handoff.json -> STOP.
 - Phase 4 (Audio Stems, Viral Pack & Live Player Hand-off): Follow playbook [${s4Keys.join(', ')}] -> prepare audio stems + publish pack -> DO NOT render video! Deliver clickable Live Studio Player URL "${playerDirectLink}" -> STOP.`;
     } else {
-      execBlock = `Execution Mode (Fast Single-Chat, Live Player Inspection):
-Read full Mind-Map Master Prompts from ${PLAYBOOK} as needed per stage -> First ask missing decisions with options -> (1) Lock [${s1Keys.join(', ')}] & [${s2Keys.join(', ')}] for OK -> (2) Code [${s3Keys.join(', ')}] & show 4 PNG stills for QC -> (3) Prepare audio stems + publish pack -> DO NOT render video! Deliver clickable Live Studio Player URL "${playerDirectLink}" for user inspection and approval.`;
+      execBlock = `Execution Mode (Low-Token Single-Chat Phased Pipeline — ZERO Subagent Explosion):
+DO NOT spawn per-scene or per-character subagents (avoid 36x context overhead). Execute all 4 phases cleanly in THIS single chat:
+- Phase 1 (Plan & Script): Lock style-bible.json, script.md, voiceover + .srt, and storyboard.json -> save to ${folder}/project/.
+- Phase 2 (Template-First Assets): Reuse ready assets from ~/remotion-studio/animation-assets/ricks-clip/ (characters, sets, rig, camera grammar) and ~/remotion-studio/animation-assets/remotion-templates/templates/ (.tsx) instead of drawing 14 giant SVGs from scratch.
+- Phase 3 (Motion & Scene): Build ${folder}/src/scene.html (using tsx-to-html.mjs for .tsx templates or modular SVG) synced to .srt timestamps.
+- Phase 4 (Audio Stems, Viral Pack & Live Player Hand-off — ZERO AUTO RENDER): Prepare audio stems + publish_pack.md -> DO NOT render MP4! Deliver clickable Live Studio Player URL "${playerDirectLink}" for user inspection.`;
     }
 
     const audioMetricLine = depState.audioInfo
