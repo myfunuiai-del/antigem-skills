@@ -1,12 +1,6 @@
 /**
- * studio-player.js - Universal WebCodecs & Interactive Floating Player Dock
- * Features:
- * - Floating bottom-right action button (🎬)
- * - Auto-detects local projects & scenes from ~/remotion-studio/projects
- * - Interactive Play/Pause/Scrubber controller for scene.html and rendered MP4s
- * - 4-Point QC instant snapshot export (PNG)
- * - Ultra-Fast WebCodecs H.264 MP4 Export via mp4-muxer (0s build, GPU-accelerated)
- * - Shorts Safe-Zone Grid & Aspect Ratio Switcher (9:16, 16:9, 1:1)
+ * studio-player.js - Compact, User-Friendly WebCodecs Video Player & Exporter
+ * Fully resolves video playback, multi-file inspection, frame scrubbing, and GPU export.
  */
 
 (function () {
@@ -23,9 +17,10 @@
   const root = document.createElement('div');
   root.id = 'studioPlayerRoot';
   root.innerHTML = `
-    <!-- Floating Action Button -->
+    <!-- Floating Action Button (Compact pill style) -->
     <div id="spFab" class="studio-player-fab" title="স্টুডিও প্লেয়ার ও WebCodecs এক্সপোর্টার">
-      🎬
+      <span class="icon">🎬</span>
+      <span>প্লেয়ার</span>
       <span class="studio-player-badge">GPU</span>
     </div>
 
@@ -35,40 +30,37 @@
         <!-- Header -->
         <div class="sp-header">
           <div class="sp-title">
-            <span>🎬 স্টুডিও লাইভ প্রিভিউয়ার</span>
-            <span class="sp-chip">WebCodecs MP4</span>
+            <span>🎬 স্টুডিও লাইভ প্লেয়ার</span>
+            <span class="sp-chip">WebCodecs Fast Preview</span>
           </div>
           <button id="spCloseBtn" class="sp-close" title="বন্ধ করুন">✕</button>
         </div>
 
         <!-- Body -->
         <div class="sp-body">
-          <!-- Project & Source Selector -->
+          <!-- 1-Row Compact Source Selector -->
           <div class="sp-source-bar">
-            <select id="spProjectSelect" class="sp-select">
+            <select id="spProjectSelect" class="sp-select" title="প্রোজেক্ট নির্বাচন করুন">
               <option value="">📂 প্রোজেক্ট লোড হচ্ছে...</option>
             </select>
-            <div style="display: flex; gap: 6px;">
-              <select id="spModeSelect" class="sp-select">
-                <option value="scene">HTML Scene (লাইভ ফ্রেম)</option>
-                <option value="video">রেন্ডার করা MP4</option>
-              </select>
-              <button id="spRefreshBtn" class="sp-btn" title="রিফ্রেশ">🔄</button>
-            </div>
+            <select id="spFileSelect" class="sp-select" title="নির্দিষ্ট ফাইল নির্বাচন করুন">
+              <option value="">ফাইল নির্বাচন করুন</option>
+            </select>
+            <button id="spRefreshBtn" class="sp-btn" title="রিফ্রেশ">🔄</button>
           </div>
 
           <!-- Viewport Screen -->
           <div class="sp-viewport-card">
             <div id="spIframeWrap" class="sp-iframe-wrap">
               <iframe id="spIframe" sandbox="allow-scripts allow-same-origin"></iframe>
-              <video id="spVideo" class="sp-video-player" controls style="display: none;"></video>
+              <video id="spVideo" class="sp-video-player" playsinline style="display: none;"></video>
               <div id="spSafeZone" class="sp-safe-zone">
-                <span class="sp-safe-zone-label">TikTok / Reels Safe Zone</span>
+                <span class="sp-safe-zone-label">TikTok / Reels Safe Zone (9:16)</span>
               </div>
             </div>
           </div>
 
-          <!-- Interactive Controls -->
+          <!-- Compact Interactive Controls -->
           <div class="sp-controls">
             <div class="sp-scrubber-row">
               <span id="spTimeCur" class="sp-time">0:00</span>
@@ -80,25 +72,26 @@
               <div class="sp-btn-group">
                 <button id="spPlayBtn" class="sp-btn primary">▶ প্লে</button>
                 <button id="spRestartBtn" class="sp-btn">⏮ শুরু</button>
-                <button id="spSpeedBtn" class="sp-btn" title="প্লেব্যাক স্পিড">1.0x</button>
+                <button id="spSpeedBtn" class="sp-btn" title="প্লেব্যাক গতি">1.0x</button>
+                <button id="spMuteBtn" class="sp-btn" title="সাউন্ড অন/অফ">🔊</button>
                 <button id="spSafeZoneBtn" class="sp-btn" title="শর্টস সেফ-জোন গ্রিড">📐 সেফ-জোন</button>
               </div>
 
               <div class="sp-btn-group">
-                <button id="spSnapshotBtn" class="sp-btn" title="বর্তমান ফ্রেমের ফুল রেজোলিউশন ছবি সংরক্ষণ">📸 স্টিল QC</button>
+                <button id="spSnapshotBtn" class="sp-btn" title="ফুল কোয়ালিটি স্টিল ছবি সংরক্ষণ">📸 স্টিল QC</button>
               </div>
             </div>
           </div>
 
-          <!-- WebCodecs Fast Export Settings -->
+          <!-- Compact Export Panel -->
           <div class="sp-export-panel">
             <div class="sp-field">
-              <label>ভিডিও সাইজ / ফরম্যাট</label>
+              <label>ভিডিও ফরম্যাট</label>
               <select id="spFormatSelect" class="sp-select">
                 <option value="720x1280">9:16 Shorts (720x1280)</option>
-                <option value="1080x1920">9:16 Reels Full HD (1080x1920)</option>
+                <option value="1080x1920">9:16 Reels HD (1080x1920)</option>
                 <option value="1280x720">16:9 Landscape (1280x720)</option>
-                <option value="1920x1080">16:9 Cinema Full HD (1920x1080)</option>
+                <option value="1920x1080">16:9 Cinema HD (1920x1080)</option>
                 <option value="720x720">1:1 Square (720x720)</option>
               </select>
             </div>
@@ -106,20 +99,20 @@
             <div class="sp-field">
               <label>ফ্রেমরেট (FPS)</label>
               <select id="spFpsSelect" class="sp-select">
-                <option value="24">24 FPS (Cinematic / Fast)</option>
+                <option value="24">24 FPS (Cinematic)</option>
                 <option value="30" selected>30 FPS (Standard)</option>
-                <option value="60">60 FPS (Ultra Smooth)</option>
+                <option value="60">60 FPS (Smooth)</option>
               </select>
             </div>
 
-            <div class="sp-field" style="justify-content: flex-end;">
-              <button id="spExportBtn" class="sp-btn cyan" style="height: 38px; width: 100%;">
-                ⚡ ১-ক্লিকে MP4 এক্সপোর্ট (GPU)
+            <div class="sp-field">
+              <button id="spExportBtn" class="sp-btn cyan" style="width: 100%; height: 32px; justify-content: center;">
+                ⚡ MP4 রেন্ডার (GPU)
               </button>
             </div>
           </div>
 
-          <!-- Progress Log -->
+          <!-- Progress / Log -->
           <div id="spProgressWrap" class="sp-progress-wrap">
             <div class="sp-bar-bg">
               <div id="spProgressBar" class="sp-bar-fill"></div>
@@ -137,13 +130,14 @@
   const modal = document.getElementById('spModal');
   const closeBtn = document.getElementById('spCloseBtn');
   const projectSelect = document.getElementById('spProjectSelect');
-  const modeSelect = document.getElementById('spModeSelect');
+  const fileSelect = document.getElementById('spFileSelect');
   const refreshBtn = document.getElementById('spRefreshBtn');
   const iframe = document.getElementById('spIframe');
   const video = document.getElementById('spVideo');
   const playBtn = document.getElementById('spPlayBtn');
   const restartBtn = document.getElementById('spRestartBtn');
   const speedBtn = document.getElementById('spSpeedBtn');
+  const muteBtn = document.getElementById('spMuteBtn');
   const safeZoneBtn = document.getElementById('spSafeZoneBtn');
   const safeZone = document.getElementById('spSafeZone');
   const snapshotBtn = document.getElementById('spSnapshotBtn');
@@ -164,11 +158,11 @@
   let totalFrames = 300;
   let fps = 30;
   let playbackSpeed = 1.0;
-  let projectsList = [];
+  let isMuted = false;
   let lastTime = 0;
-  let isHtmlScene = true;
+  let activeMode = 'html'; // 'html' or 'video'
 
-  // Toggle Modal
+  // Open & Close
   fab.addEventListener('click', () => {
     modal.classList.add('open');
     loadProjects();
@@ -184,98 +178,150 @@
     }
   });
 
-  // Load Projects from Server
+  // Load Projects
   async function loadProjects() {
     try {
-      projectSelect.innerHTML = '<option value="">লোড হচ্ছে...</option>';
+      projectSelect.innerHTML = '<option value="">প্রোজেক্ট লোড হচ্ছে...</option>';
       const res = await fetch('/api/browse?dir=~/remotion-studio/projects');
-      if (!res.ok) throw new Error('Failed to load projects');
+      if (!res.ok) throw new Error('Failed to browse projects');
       const data = await res.json();
-      projectsList = data.folders || [];
-      projectSelect.innerHTML = '';
+      const folders = data.folders || [];
 
-      if (projectsList.length === 0) {
-        projectSelect.innerHTML = '<option value="">কোনো প্রোজেক্ট ফোল্ডার পাওয়া যায়নি</option>';
+      projectSelect.innerHTML = '';
+      if (folders.length === 0) {
+        projectSelect.innerHTML = '<option value="">কোনো প্রোজেক্ট নেই</option>';
         return;
       }
 
-      for (const p of projectsList) {
+      for (const f of folders) {
         const opt = document.createElement('option');
-        opt.value = p.path;
-        opt.textContent = `📁 ${p.name}`;
+        opt.value = f.name;
+        opt.textContent = `📁 ${f.name}`;
         projectSelect.appendChild(opt);
       }
 
-      // Check current project input from dependency-modal if available
+      // Check current folder input from dependency-modal
       const depInput = document.getElementById('depFolderPath')?.value.trim();
       if (depInput) {
-        const match = projectsList.find(p => depInput.includes(p.name));
-        if (match) projectSelect.value = match.path;
+        const match = folders.find(f => depInput.includes(f.name));
+        if (match) projectSelect.value = match.name;
       }
 
-      switchSource();
+      await loadProjectFiles();
     } catch (err) {
       projectSelect.innerHTML = `<option value="">ত্রুটি (${err.message})</option>`;
     }
   }
 
+  // Load playable files for selected project
+  async function loadProjectFiles() {
+    const projName = projectSelect.value;
+    if (!projName) return;
+
+    fileSelect.innerHTML = '<option value="">ফাইল স্ক্যান হচ্ছে...</option>';
+    try {
+      const res = await fetch(`/api/project-playable-files?project=${encodeURIComponent(projName)}`);
+      if (!res.ok) throw new Error('Files fetch failed');
+      const data = await res.json();
+
+      fileSelect.innerHTML = '';
+      const { htmlScenes, renderedVideos } = data;
+
+      // Group 1: Rendered MP4s (Recommended for direct playback)
+      if (renderedVideos && renderedVideos.length > 0) {
+        const group = document.createElement('optgroup');
+        group.label = '🎬 রেন্ডার করা ভিডিও (MP4)';
+        for (const v of renderedVideos) {
+          const opt = document.createElement('option');
+          opt.value = 'video:' + v.path;
+          opt.textContent = `▶ ${v.name}`;
+          group.appendChild(opt);
+        }
+        fileSelect.appendChild(group);
+      }
+
+      // Group 2: Live HTML Scenes
+      if (htmlScenes && htmlScenes.length > 0) {
+        const group = document.createElement('optgroup');
+        group.label = '⚡ লাইভ HTML ফ্রেম (scene.html)';
+        for (const s of htmlScenes) {
+          const opt = document.createElement('option');
+          opt.value = 'html:' + s.path;
+          opt.textContent = `🌐 ${s.name}`;
+          group.appendChild(opt);
+        }
+        fileSelect.appendChild(group);
+      }
+
+      if (!fileSelect.hasChildNodes()) {
+        fileSelect.innerHTML = '<option value="">কোনো দৃশ্য বা ভিডিও নেই</option>';
+        return;
+      }
+
+      // Auto-select preferred (prefer final MP4 if exists, else first HTML)
+      fileSelect.selectedIndex = 0;
+      switchActiveFile();
+    } catch (err) {
+      fileSelect.innerHTML = `<option value="">ত্রুটি (${err.message})</option>`;
+    }
+  }
+
+  projectSelect.addEventListener('change', loadProjectFiles);
+  fileSelect.addEventListener('change', switchActiveFile);
   refreshBtn.addEventListener('click', loadProjects);
 
-  // Switch between HTML Scene vs MP4 Video
-  function switchSource() {
+  // Switch Active File
+  function switchActiveFile() {
     stopPlay();
-    const projPath = projectSelect.value;
-    if (!projPath) return;
+    const val = fileSelect.value;
+    if (!val) return;
 
-    const projName = projPath.split('/').filter(Boolean).pop();
-    const mode = modeSelect.value;
+    const [type, filePath] = val.split(':');
+    activeMode = type;
 
-    if (mode === 'scene') {
-      isHtmlScene = true;
-      video.style.display = 'none';
-      iframe.style.display = 'block';
-      iframe.src = `/projects/${projName}/src/scene.html?t=${Date.now()}`;
-      
-      iframe.onload = () => {
-        try {
-          const win = iframe.contentWindow;
-          // check if setFrame exists
-          if (win && win.setFrame) {
-            win.setFrame(0);
-          }
-        } catch {}
-      };
-      totalFrames = 300; // default initial estimate
-      scrubber.max = totalFrames;
-      updateTimeDisplay(0, totalFrames);
-    } else {
-      isHtmlScene = false;
+    if (type === 'video') {
       iframe.style.display = 'none';
       video.style.display = 'block';
-      video.src = `/projects/${projName}/export/output_final.mp4`;
-      
-      video.onerror = () => {
-        // try fallback
-        video.src = `/projects/${projName}/export/video_with_voice.mp4`;
-      };
-      
+      video.src = filePath;
+      video.muted = isMuted;
+
       video.onloadedmetadata = () => {
-        totalFrames = Math.round(video.duration * fps);
+        totalFrames = Math.max(1, Math.round(video.duration * fps));
         scrubber.max = totalFrames;
         updateTimeDisplay(0, totalFrames);
       };
+
       video.ontimeupdate = () => {
-        if (!isHtmlScene) {
+        if (activeMode === 'video') {
           const f = Math.round(video.currentTime * fps);
           scrubber.value = f;
           updateTimeDisplay(f, totalFrames);
         }
       };
+
+      video.onended = () => {
+        stopPlay();
+        seekFrame(0);
+      };
+    } else {
+      video.style.display = 'none';
+      iframe.style.display = 'block';
+      iframe.src = `${filePath}?t=${Date.now()}`;
+
+      totalFrames = 300;
+      scrubber.max = totalFrames;
+      updateTimeDisplay(0, totalFrames);
+
+      iframe.onload = () => {
+        try {
+          const win = iframe.contentWindow;
+          if (win && win.setFrame) {
+            win.setFrame(0);
+          }
+        } catch {}
+      };
     }
   }
-
-  projectSelect.addEventListener('change', switchSource);
-  modeSelect.addEventListener('change', switchSource);
 
   // Play / Pause Logic
   function startPlay() {
@@ -284,9 +330,11 @@
     playBtn.classList.remove('primary');
     playBtn.classList.add('cyan');
 
-    if (!isHtmlScene) {
+    if (activeMode === 'video') {
       video.playbackRate = playbackSpeed;
-      video.play().catch(() => {});
+      video.play().catch(e => {
+        console.warn('Autoplay prevented, user interaction required:', e);
+      });
       return;
     }
 
@@ -323,6 +371,14 @@
     seekFrame(0);
   });
 
+  // Mute / Unmute
+  muteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    if (video) video.muted = isMuted;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    muteBtn.classList.toggle('active-pill', isMuted);
+  });
+
   // Playback speed
   const speeds = [0.5, 1.0, 1.5, 2.0];
   let speedIdx = 1;
@@ -330,13 +386,13 @@
     speedIdx = (speedIdx + 1) % speeds.length;
     playbackSpeed = speeds[speedIdx];
     speedBtn.textContent = `${playbackSpeed.toFixed(1)}x`;
-    if (!isHtmlScene && video) video.playbackRate = playbackSpeed;
+    if (activeMode === 'video' && video) video.playbackRate = playbackSpeed;
   });
 
   // Safe zone toggle
   safeZoneBtn.addEventListener('click', () => {
     safeZone.classList.toggle('active');
-    safeZoneBtn.classList.toggle('cyan');
+    safeZoneBtn.classList.toggle('active-pill');
   });
 
   // Frame Seeker
@@ -346,15 +402,15 @@
     scrubber.value = f;
     updateTimeDisplay(f, totalFrames);
 
-    if (isHtmlScene) {
+    if (activeMode === 'video') {
+      video.currentTime = f / fps;
+    } else {
       try {
         const win = iframe.contentWindow;
         if (win && win.setFrame) {
           win.setFrame(f);
         }
       } catch {}
-    } else {
-      video.currentTime = f / fps;
     }
   }
 
@@ -374,7 +430,7 @@
   // 4-Point Snapshot (Instant PNG QC)
   snapshotBtn.addEventListener('click', async () => {
     snapshotBtn.disabled = true;
-    snapshotBtn.textContent = 'ক্যাপচার হচ্ছে...';
+    snapshotBtn.textContent = '📸 ক্যাপচার...';
 
     try {
       const canvas = document.createElement('canvas');
@@ -383,10 +439,9 @@
       canvas.width = w;
       canvas.height = h;
 
-      if (!isHtmlScene && video) {
+      if (activeMode === 'video' && video) {
         ctx.drawImage(video, 0, 0, w, h);
       } else {
-        // Capture frame from iframe via SVG rendering or element grab
         const doc = iframe.contentDocument || iframe.contentWindow.document;
         const svg = doc.querySelector('svg');
         if (svg) {
@@ -399,11 +454,11 @@
           });
           ctx.drawImage(img, 0, 0, w, h);
         } else {
-          ctx.fillStyle = '#111';
+          ctx.fillStyle = '#0b0f19';
           ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = '#fff';
-          ctx.font = '24px sans-serif';
-          ctx.fillText(`Frame: ${Math.round(currentFrame)}`, 40, 60);
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = '28px sans-serif';
+          ctx.fillText(`Frame ${Math.round(currentFrame)}`, 50, 100);
         }
       }
 
@@ -411,7 +466,7 @@
       a.href = canvas.toDataURL('image/png');
       a.download = `qc-snapshot-frame-${Math.round(currentFrame)}.png`;
       a.click();
-      snapshotBtn.textContent = '✓ সংরক্ষিত!';
+      snapshotBtn.textContent = '✓ সেভ হয়েছে!';
     } catch (e) {
       alert('স্টিল ক্যাপচার করা যায়নি: ' + e.message);
       snapshotBtn.textContent = '📸 স্টিল QC';
@@ -419,7 +474,7 @@
       setTimeout(() => {
         snapshotBtn.disabled = false;
         snapshotBtn.textContent = '📸 স্টিল QC';
-      }, 1500);
+      }, 1200);
     }
   });
 
@@ -429,14 +484,13 @@
     exportBtn.disabled = true;
     progressWrap.style.display = 'flex';
     progressBar.style.width = '0%';
-    logText.textContent = 'WebCodecs GPU ইঞ্জিন প্রস্তুত হচ্ছে...';
+    logText.textContent = 'WebCodecs H.264 GPU ইঞ্জিন শুরু হচ্ছে...';
 
     const [w, h] = formatSelect.value.split('x').map(Number);
     const chosenFps = parseInt(fpsSelect.value, 10);
     const renderFrames = totalFrames || 300;
 
     try {
-      // Dynamic import of mp4-muxer
       const { Muxer, ArrayBufferTarget } = await import('https://esm.sh/mp4-muxer@5.2.2');
 
       const muxer = new Muxer({
@@ -479,10 +533,9 @@
         if (encoderError) throw encoderError;
 
         seekFrame(i);
-        await new Promise(r => setTimeout(r, 0)); // yield for paint
+        await new Promise(r => setTimeout(r, 0)); // yield
 
-        // Draw active view to canvas
-        if (!isHtmlScene && video) {
+        if (activeMode === 'video' && video) {
           ctx.drawImage(video, 0, 0, w, h);
         } else {
           const doc = iframe.contentDocument || iframe.contentWindow.document;
@@ -499,8 +552,8 @@
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = '#38bdf8';
-            ctx.font = '32px sans-serif';
-            ctx.fillText(`Frame: ${i}`, 50, 100);
+            ctx.font = '28px sans-serif';
+            ctx.fillText(`Frame: ${i}`, 40, 80);
           }
         }
 
@@ -517,7 +570,7 @@
       }
 
       if (videoEncoder) {
-        logText.textContent = 'অডিও/ভিডিও ট্র্যাক ফ্ল্যাশ হচ্ছে...';
+        logText.textContent = 'MP4 কন্টেইনারে প্যাক করা হচ্ছে...';
         await videoEncoder.flush();
       }
 

@@ -713,6 +713,41 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: err.message });
       }
     }
+    if (url.pathname === '/api/project-playable-files') {
+      try {
+        const projName = url.searchParams.get('project') || '';
+        if (!projName) return sendJson(res, 400, { error: 'Missing project parameter' });
+        const projDir = path.join(os.homedir(), 'remotion-studio', 'projects', projName);
+        if (!fs.existsSync(projDir)) return sendJson(res, 404, { error: 'Project not found' });
+
+        const files = {
+          htmlScenes: [],
+          renderedVideos: []
+        };
+
+        const srcDir = path.join(projDir, 'src');
+        if (fs.existsSync(srcDir)) {
+          for (const f of fs.readdirSync(srcDir)) {
+            if (f.endsWith('.html')) {
+              files.htmlScenes.push({ name: f, path: `/projects/${projName}/src/${f}` });
+            }
+          }
+        }
+
+        const exportDir = path.join(projDir, 'export');
+        if (fs.existsSync(exportDir)) {
+          for (const f of fs.readdirSync(exportDir)) {
+            if (f.endsWith('.mp4')) {
+              files.renderedVideos.push({ name: f, path: `/projects/${projName}/export/${f}` });
+            }
+          }
+        }
+
+        return sendJson(res, 200, files);
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
 
     let relPath = url.pathname === '/' ? 'video-workflow-mindmap.html' : url.pathname.replace(/^\/+/, '');
     const fullPath = path.resolve(__dirname, relPath);
