@@ -823,11 +823,11 @@ DO NOT spawn subagents. Execute cleanly in THIS single chat:
     const sections = [];
     const headerLines = [];
     headerLines.push(`Project Folder: ${folder}`);
-    headerLines.push(`Project Protocol: ${folder}/SKILL.md (Strict 4-Phase Stop-Gate Execution Contract)`);
-    headerLines.push(`Protocol Mandate: STRICT COMPLIANCE REQUIRED. Read and follow ${folder}/SKILL.md before any action. Subagents must obey the 4-phase stop-gates, dedicated character/scene asset subagents, and physical disk verification.`);
+    headerLines.push(`Project Protocol: ~/.gemini/config/skills/remotion-video-studio/SKILL.md (Single-Chat Execution Contract)`);
+    headerLines.push(`Protocol Mandate: Read and follow ~/.gemini/config/skills/remotion-video-studio/SKILL.md before any action. Execute cleanly in a single chat with physical disk verification.`);
     headerLines.push(`Format: ${format} | Render Preset: ${qualitySpec} | Language: ${lang} | Style: ${finalStyleLine}`);
     headerLines.push(`Primary Signal (First Clue): ${primaryClue}`);
-    headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before spawning subagents.${broadTopicWarning}`);
+    headerLines.push(`Jarvis / Model Verification: Inspect this primary signal first to verify & lock: (1) Core Topic, (2) Visual Art Style, and (3) Emotional Tone in project/style-bible.json before generating assets.${broadTopicWarning}`);
     if (present.length > 0) {
       headerLines.push(`Existing Assets (✓): ${present.join(' | ')}`);
     }
