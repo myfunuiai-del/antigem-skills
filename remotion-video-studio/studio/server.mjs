@@ -502,6 +502,14 @@ function auditSystemItems() {
           solution: 'সেকশন ১ ও ২ কে কমপ্যাক্ট স্ক্রোল ভিউতে মার্জ এবং sessionStorage স্টেট লক।',
           ok: fs.existsSync(path.join(home, 'remotion-studio/studio/dependency-modal.js')) || fs.existsSync(path.join(home, 'remotion-studio/dependency-modal.js')),
           fixId: 'fix_modal_js'
+        },
+        {
+          id: 'chromium_webgl',
+          title: 'Termux Chromium WebGL2 রেন্ডারিং (chromium-webgl)',
+          problem: 'Termux Chromium-এ SwiftShader WebGL2 কনটেক্সট ফেল করত।',
+          solution: 'binaries/chromium-webgl র‍্যাপার দিয়ে --use-angle=swiftshader-webgl --enable-unsafe-swiftshader পাস করা হয়েছে।',
+          ok: fs.existsSync(path.join(home, 'remotion-studio/binaries/chromium-webgl')),
+          fixId: 'fix_chromium_webgl'
         }
       ]
     },
