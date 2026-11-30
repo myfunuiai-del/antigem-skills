@@ -178,7 +178,6 @@
                   <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
                 </select>
                 <select id="depAnimSkill" class="dep-select">
-                  <option value="">অ্যানিমেশন স্কিল: ডিফল্ট (remotion + svg)</option>
                   <option value="__custom__">কাস্টম স্কিল লিখুন...</option>
                 </select>
               </div>
