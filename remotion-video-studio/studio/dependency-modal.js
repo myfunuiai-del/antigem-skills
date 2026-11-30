@@ -619,6 +619,7 @@
       };
       s = s.replace(/[\u0980-\u09FF]/g, ch => charMap[ch] || '');
       s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      s = s.split('-').filter(Boolean).slice(0, 3).join('-');
       const prefix = isShortFormat ? 'short-' : 'proj-';
       return s || prefix + Math.random().toString(36).substring(2, 7);
     }
@@ -633,11 +634,32 @@
       derivedSlug = toSafeAsciiSlug(topicInput, isShorts);
     } else if (storyText) {
       const firstPhrase = storyText.split(/[\n.!?]/)[0] || '';
-      derivedSlug = toSafeAsciiSlug(firstPhrase.slice(0, 30), isShorts);
+      derivedSlug = toSafeAsciiSlug(firstPhrase.slice(0, 45), isShorts);
     } else if (f.srt.names && f.srt.names.length > 0) {
       derivedSlug = toSafeAsciiSlug(f.srt.names[0].replace(/\.[^/.]+$/, ''), isShorts);
     } else if (f.voice.names && f.voice.names.length > 0) {
       derivedSlug = toSafeAsciiSlug(f.voice.names[0].replace(/\.[^/.]+$/, ''), isShorts);
+    }
+
+    if (derivedSlug) {
+      const slugWords = derivedSlug.split('-').filter(Boolean);
+      if (slugWords.length > 5) {
+        derivedSlug = slugWords.slice(0, 5).join('-');
+      }
+      if (!cleanFolderInput && depState.serverLive) {
+        try {
+          const pRes = await fetch(`${apiBase()}/api/projects`);
+          if (pRes.ok) {
+            const pData = await pRes.json();
+            const existing = new Set((pData.projects || pData || []).map(p => (typeof p === 'string' ? p : p.name || p.slug || '').toLowerCase()));
+            if (existing.has(derivedSlug.toLowerCase())) {
+              let n = 2;
+              while (existing.has(`${derivedSlug}-${n}`.toLowerCase())) n++;
+              derivedSlug = `${derivedSlug}-${n}`;
+            }
+          }
+        } catch {}
+      }
     }
 
     const folder = cleanFolderInput || (derivedSlug ? `~/remotion-studio/projects/${derivedSlug}` : '~/remotion-studio/projects/<derived-topic-slug>');
