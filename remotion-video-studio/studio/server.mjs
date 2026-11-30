@@ -843,6 +843,21 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/restart') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      setTimeout(() => {
+        const child = spawn(process.execPath, [path.join(__dirname, 'server.mjs')], {
+          detached: true,
+          stdio: 'ignore',
+          cwd: __dirname
+        });
+        child.unref();
+        process.exit(0);
+      }, 250);
+      return;
+    }
+
     let relPath = (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/video-workflow-mindmap.html')
       ? 'studio/index.html'
       : url.pathname.replace(/^\/+/, '');

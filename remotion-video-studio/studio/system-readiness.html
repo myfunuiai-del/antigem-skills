@@ -312,6 +312,7 @@
       <div class="header-actions">
         <span class="score-badge" id="overallBadge">✓ 100% READY</span>
         <button class="btn-recheck" id="btnRecheck">🔄 Re-Check</button>
+        <button class="btn-recheck" id="btnRestartServer" style="background:#f59e0b;color:#111;">🔁 Restart Server</button>
         <a href="/video-workflow-mindmap.html" class="btn-nav">🗺️ Mindmap</a>
         <a href="/modules-preview.html" class="btn-nav">✨ মোশন লজিক</a>
       </div>
@@ -479,6 +480,15 @@
     };
 
     btnRecheck.addEventListener('click', startScan);
+    const btnRestartServer = document.getElementById('btnRestartServer');
+    if (btnRestartServer) {
+      btnRestartServer.addEventListener('click', async () => {
+        btnRestartServer.disabled = true;
+        btnRestartServer.textContent = '⏳ Restarting...';
+        try { await fetch('/api/restart', { method: 'POST' }); } catch (e) {}
+        setTimeout(() => location.reload(), 1500);
+      });
+    }
     window.addEventListener('load', startScan);
   </script>
 </body>
