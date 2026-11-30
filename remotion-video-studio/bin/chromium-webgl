@@ -1,0 +1,13 @@
+#!/data/user/0/ai.antigem/files/usr/bin/sh
+# Wrapper for Remotion on Termux to force working SwiftShader WebGL2
+ARGS=""
+for arg in "$@"; do
+  case "$arg" in
+    --use-gl=*|--use-angle=*|--disable-gpu)
+      ;;
+    *)
+      ARGS="$ARGS \"$arg\""
+      ;;
+  esac
+done
+eval exec /data/user/0/ai.antigem/files/usr/bin/chromium-browser "$ARGS" --use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader
