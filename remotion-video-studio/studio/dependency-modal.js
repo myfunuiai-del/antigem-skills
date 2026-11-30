@@ -336,11 +336,20 @@
     const prev = sel.value || depState.savedAnimSkill || '';
     const animSkills = depState.installedSkills.filter(s => !NON_ANIM_SKILLS.has(s) && s !== 'remotion-video-studio' && s !== 'svg-generator');
     const opts = [
-      `<option value="__custom__">কাস্টম স্কিল লিখুন...</option>`,
-      ...animSkills.map(s => `<option value="${s}">${s}</option>`)
+      `<option value="__custom__">কাস্টম স্কিল লিখুন...</option>`
     ];
     sel.innerHTML = opts.join('');
-    if (prev === '__custom__' || (prev && animSkills.includes(prev))) sel.value = prev;
+    fetch('/api/animation-assets-folders').then(r => r.json()).then(data => {
+      if (Array.isArray(data.folders)) {
+        data.folders.forEach(f => {
+          const o = document.createElement('option');
+          o.value = f;
+          o.textContent = `📁 ${f}`;
+          sel.appendChild(o);
+        });
+      }
+      if (prev === '__custom__' || (prev && Array.from(sel.options).some(o => o.value === prev))) sel.value = prev;
+    }).catch(() => {});
     syncCustomAnimInput();
   }
 
