@@ -847,14 +847,14 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
       setTimeout(() => {
-        const child = spawn(process.execPath, [path.join(__dirname, 'server.mjs')], {
+        const child = spawn('sh', ['-c', `sleep 0.6 && exec "${process.execPath}" "${path.join(__dirname, 'server.mjs')}"`], {
           detached: true,
           stdio: 'ignore',
           cwd: __dirname
         });
         child.unref();
         process.exit(0);
-      }, 250);
+      }, 150);
       return;
     }
 
