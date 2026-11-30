@@ -82,26 +82,23 @@ Whenever creating or processing a video project, ALWAYS isolate everything into 
 ## Strict Execution Protocol & 4-Phase Stop-Gates (MANDATORY FOR ALL AGENTS)
 
 > [!CAUTION]
-> **NEGATIVE CONSTRAINTS (ZERO SHORTCUT TOLERANCE):**
-> 1. The Executive Director is strictly FORBIDDEN from generating SVG art, writing full animation code, or rendering video inside its own main context. Doing so causes token exhaustion, truncated code, and visual bugs.
-> 2. The Director MUST delegate work to the 4 specialized Subagents and their micro-workers.
-> 3. Each phase has a HARD STOP-GATE. The agent MUST NOT proceed to the next phase without verifying physical disk persistence via `orchestrator.py`.
-> 4. Rendering `output.mp4` without first showing 4 QC stills (`qc/still_*.png`) to the user is a CRITICAL VIOLATION.
+> **EXECUTION RULES (SINGLE-CHAT, ZERO SHORTCUTS):**
+> 1. **Single-Chat Execution:** Execute cleanly in one chat. Do NOT spawn per-scene or per-character subagents.
+> 2. **Story & Feasibility First:** Complete the Mandatory Feasibility Gate and polish the story hook/pacing before generating voiceover or scenes.
+> 3. **Disk Verification:** Verify physical disk persistence via `orchestrator.py` before handing off.
+> 4. **Zero Auto-Render:** Never auto-render full MP4s in Termux CLI; always hand off to the Live Studio Player (`http://127.0.0.1:4173/?project=<slug>&openPlayer=1`).
 
-### Phase 1: Script, Audio & Rhythm Lead (Lead Producer)
-- **Worker 1A (REA Blueprint):** Extracts narrative pacing, tension curve, and camera rhythm into `project/style-bible.json`. (STRICT: If user specifies another visual style, REA is for pacing ONLY; do not copy visuals!).
-- **Worker 1B (Viral Script):** Runs `yt-viral` (swipe.py) on YouTube for 2x+ outliers. If topic is broad, presents 2-3 data-driven angle options. Scores hooks via `hookscore.py` (21 hook formulas) and saves `project/script.md`. **Bengali Phonetics Mandate:** Conversational verbs MUST use final 'ো' (ও-কার) e.g., দেখো, বলো, চলো, করতো, যেতো, হতো, লাগতো, করবো, যাবো, ভাববো; nouns/adjectives (e.g., শেষ, কাজ, দেশ, রাত, পথ) strictly preserved without ও-কার.
-- **Worker 1C (Voice & SRT - Pre-SRT Mandate):** If synthesizing voice via Edge-TTS, Worker 1C MUST generate and phonetically normalize `assets/audio/subtitles.srt` FIRST before synthesizing `assets/audio/voiceover.mp3`. The TTS engine consumes the pre-validated SRT/text directly (`python3 ~/remotion-studio/scripts/voice_engine.py --from-srt assets/audio/subtitles.srt --output assets/audio/voiceover.mp3`), ensuring zero audio/subtitle desync and 100% natural conversational Bengali cadence.
-- **Worker 1D (Beat-Sync Storyboard):** Uses `deadair.py` + BPM alignment to generate frame-pure `project/storyboard.json`.
+### Phase 1: Script, Audio & Rhythm
+- **REA Blueprint:** Extracts narrative pacing, tension curve, and camera rhythm into `project/style-bible.json`. (STRICT: If user specifies another visual style, REA is for pacing ONLY; do not copy visuals!).
+- **Viral Script:** Runs `yt-viral` (swipe.py) on YouTube for 2x+ outliers. Scores hooks via `hookscore.py` and saves `project/script.md`. **Bengali Phonetics Mandate:** Conversational verbs MUST use final 'ো' (ও-কার) e.g., দেখো, বলো, চলো, করতো, যেতো, হতো, লাগতো, করবো, যাবো, ভাববো; nouns/adjectives strictly preserved without ও-কার.
+- **Voice & SRT (Pre-SRT Mandate):** Generate and phonetically normalize `assets/audio/subtitles.srt` FIRST before synthesizing `assets/audio/voiceover.mp3` via `python3 ~/remotion-studio/scripts/voice_engine.py --from-srt assets/audio/subtitles.srt --output assets/audio/voiceover.mp3`.
+- **Beat-Sync Storyboard:** Uses `deadair.py` + BPM alignment to generate frame-pure `project/storyboard.json`.
 - **STOP-GATE 1:** Confirm `script.md` and `storyboard.json` are saved to disk. Present summary to user. Wait for confirmation before Phase 2.
 
-### Phase 2: Art & Asset Coordinator (Zero Missing Scenes)
-- Subagent 2 reads `project/storyboard.json`.
-- **Worker 2A (Characters):** Spawns dedicated subagent per main character (`Subagent 2A-1` for Lead, `2A-2` for Supporting) -> saves animatable SVGs with bone groups (`<g id="...">`) and mouth phonemes to `assets/chars/`.
-- **Worker 2B (Scenes):** Spawns a dedicated subagent for EVERY scene in `storyboard.json` (`Subagent 2B-S1` for Scene 1, `2B-S2` for Scene 2... `2B-SN` for Scene N) -> saves high-detail 3-layer SVGs (`<g id="bg">`, `<g id="mid">`, `<g id="fg">`) to `assets/scenes/scene[ID].svg`.
-- **Worker 2C (Maps):** Real GeoJSON/Wikimedia SVG paths to `assets/maps/` (no AI hallucinations).
-- **Disk Registration:** Subagent 2 registers each asset via `python3 ~/remotion-studio/scripts/orchestrator.py register-asset <project-dir> --type <type> --id <id> --path <rel_path>`.
-- **STOP-GATE 2:** Run `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. If any scene is missing or 0 bytes, HALT and fix.
+### Phase 2: Art & Asset Preparation
+- **Characters & Scenes:** Prepare 3D `.glb` assets from `~/remotion-studio/animation-assets/threejs-templates/glb-packs/` (or animatable SVGs / GeoJSON maps in `assets/maps/`).
+- **Disk Registration:** Register assets via `python3 ~/remotion-studio/scripts/orchestrator.py register-asset <project-dir> --type <type> --id <id> --path <rel_path>`.
+- **STOP-GATE 2:** Run `python3 ~/remotion-studio/scripts/orchestrator.py verify-disk <project-dir>`. If any asset is missing or 0 bytes, HALT and fix.
 
 ### Phase 3: 3D Three.js PBR & Template Reuse (No 4-Point PNG Still Loop)
 - **Single-Chat Execution:** Do NOT spawn per-scene or per-character subagents. Execute cleanly in one chat.
