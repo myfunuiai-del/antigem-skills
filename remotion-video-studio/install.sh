@@ -150,9 +150,12 @@ if [ -d "$BIN_DIR" ]; then
   copy_or_fetch "bin/mkprompt" "$BIN_DIR/mkprompt"
   chmod +x "$BIN_DIR/mkprompt"
 fi
-mkdir -p "$STUDIO_DIR/binaries"
+mkdir -p "$STUDIO_DIR/binaries" "$STUDIO_DIR/scripts"
 copy_or_fetch "bin/chromium-webgl" "$STUDIO_DIR/binaries/chromium-webgl"
 chmod +x "$STUDIO_DIR/binaries/chromium-webgl"
+copy_or_fetch "scripts/voice_engine.py" "$STUDIO_DIR/scripts/voice_engine.py"
+copy_or_fetch "scripts/orchestrator.py" "$STUDIO_DIR/scripts/orchestrator.py"
+command -v edge-tts >/dev/null 2>&1 || pip install -q edge-tts || true
 
 echo "==> [6/6] Done!"
 echo "    - Native Remotion CLI:  cd $STUDIO_DIR && ./node_modules/.bin/remotion render src/index.ts TestVideo out/test.mp4"
