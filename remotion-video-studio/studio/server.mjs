@@ -843,17 +843,31 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/animation-assets-folders') {
+      const assetsDir = path.join(__dirname, 'animation-assets');
+      let folders = [];
+      try {
+        if (fs.existsSync(assetsDir)) {
+          folders = fs.readdirSync(assetsDir, { withFileTypes: true })
+            .filter(d => d.isDirectory() && !d.name.startsWith('.'))
+            .map(d => d.name)
+            .sort();
+        }
+      } catch (e) {}
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ folders }));
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/restart') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
       setTimeout(() => {
-        const child = spawn('sh', ['-c', `sleep 0.6 && exec "${process.execPath}" "${path.join(__dirname, 'server.mjs')}"`], {
+        const child = spawn('/data/user/0/ai.antigem/files/usr/bin/rvplay', ['restart'], {
           detached: true,
           stdio: 'ignore',
           cwd: __dirname
         });
         child.unref();
-        process.exit(0);
       }, 150);
       return;
     }
