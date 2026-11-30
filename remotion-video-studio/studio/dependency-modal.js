@@ -177,20 +177,6 @@
                   <option value="">— রেফারেন্স স্টাইল: ফাঁকা (ঐচ্ছিক) —</option>
                   <option value="Follow REA Style File in Folder (VIDEO.md / style-bible.json)">ফোল্ডারের REA স্টাইল ফাইল অনুযায়ী</option>
                   <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
-                  <option value="Ricks Clip Style (2D Character + 3D World — reuse ~/remotion-studio/animation-assets/ricks-clip/)">Ricks Clip Style (2D Char + 3D World)</option>
-                  <option value="Kurzgesagt style (/kurzgesagt — bold flat vector, rich gradients, rim light & glow)">Kurzgesagt Style (/kurzgesagt)</option>
-                  <option value="Paper Cut-out (/papercut — torn paper edges, layered drop shadows, pop-up motion)">Paper Cut-out (/papercut)</option>
-                  <option value="Claymation (/claymation — plasticine stop-motion, 12fps squash & stretch, warm studio lighting)">Claymation (/claymation)</option>
-                  <option value="Anime Watercolor (/anime — dreamy watercolour sky, soft painted clouds, drifting petals)">Anime Watercolor (/anime)</option>
-                  <option value="Stickman (/stickman — expressive hand-wobbled ink stick figures on warm paper, snappy timing)">Stickman (/stickman)</option>
-                  <option value="Ink Wash (/inkwash — sumi-e ink brush painting on rice paper, misty mountains, red seal)">Ink Wash (/inkwash)</option>
-                  <option value="Voxel Art (/voxel — crisp isometric 3D block world, sunlit top faces, playful block builds)">Voxel Art (/voxel)</option>
-                  <option value="1930s Cartoon (/cartoon1930 — vintage rubber-hose animation, pie-cut eyes, sepia film flicker)">1930s Cartoon (/cartoon1930)</option>
-                  <option value="3D Movie style (/movie3d — Pixar-like glossy 3D lighting, specular rim, Three.js depth)">3D Movie Style (/movie3d)</option>
-                  <option value="ASCII Art (/ascii — retro phosphor terminal character art, CRT scanlines, monospace motion)">ASCII Art (/ascii)</option>
-                  <option value="Editorial Documentary Collage">ডকুমেন্টারি কোলাজ (Vox/Harris)</option>
-                  <option value="Hand-Drawn Painting / Scribble">পেইন্টিং / হ্যান্ড-ড্রন স্কেচ</option>
-                  <option value="2D Vector + Three.js Motion">2D ভেক্টর + Three.js</option>
                 </select>
                 <div id="depStylePills" style="display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow-y:auto;padding:2px 0;"></div>
                 </div>
