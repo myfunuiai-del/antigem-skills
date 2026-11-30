@@ -500,7 +500,7 @@ function auditSystemItems() {
           title: 'ডিপেন্ডেন্সি মোডাল ডুপ্লিকেশন ও অটো-পপআপ বাগ',
           problem: 'পেইজ লোড হলেই মোডাল নিজে নিজে খুলে যেত এবং ভিউতে ডাবল চেকলিস্ট তৈরি হতো।',
           solution: 'সেকশন ১ ও ২ কে কমপ্যাক্ট স্ক্রোল ভিউতে মার্জ এবং sessionStorage স্টেট লক।',
-          ok: fs.existsSync(path.join(home, 'remotion-studio/dependency-modal.js')),
+          ok: fs.existsSync(path.join(home, 'remotion-studio/studio/dependency-modal.js')) || fs.existsSync(path.join(home, 'remotion-studio/dependency-modal.js')),
           fixId: 'fix_modal_js'
         }
       ]
@@ -676,6 +676,22 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/rigs') {
       return sendJson(res, 200, listRigAssets());
     }
+    if (url.pathname === '/api/glb-list') {
+      const glbRoot = path.join(__dirname, 'animation-assets', 'threejs-templates', 'glb-packs');
+      const files = [];
+      function walk(dir) {
+        if (!fs.existsSync(dir)) return;
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, ent.name);
+          if (ent.isDirectory()) walk(full);
+          else if (ent.name.toLowerCase().endsWith('.glb')) {
+            files.push('/animation-assets/threejs-templates/glb-packs/' + path.relative(glbRoot, full).replace(/\\/g, '/'));
+          }
+        }
+      }
+      walk(glbRoot);
+      return sendJson(res, 200, { count: files.length, files });
+    }
     if (url.pathname === '/api/browse') {
       try { return sendJson(res, 200, browseDir(url.searchParams.get('dir') || '')); }
       catch (err) { return sendJson(res, 400, { error: err.message }); }
@@ -713,9 +729,122 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: err.message });
       }
     }
+    if (url.pathname === '/api/project-playable-files') {
+      try {
+        const projName = url.searchParams.get('project') || '';
+        if (!projName) return sendJson(res, 400, { error: 'Missing project parameter' });
+        const projDir = path.join(os.homedir(), 'remotion-studio', 'projects', projName);
+        if (!fs.existsSync(projDir)) return sendJson(res, 404, { error: 'Project not found' });
 
-    let relPath = url.pathname === '/' ? 'video-workflow-mindmap.html' : url.pathname.replace(/^\/+/, '');
-    const fullPath = path.resolve(__dirname, relPath);
+        const files = {
+          htmlScenes: [],
+          renderedVideos: []
+        };
+
+        const srcDir = path.join(projDir, 'src');
+        if (fs.existsSync(srcDir)) {
+          for (const f of fs.readdirSync(srcDir)) {
+            if (f.endsWith('.html')) {
+              files.htmlScenes.push({ name: f, path: `/projects/${projName}/src/${f}` });
+            }
+          }
+        }
+
+        const exportDir = path.join(projDir, 'export');
+        if (fs.existsSync(exportDir)) {
+          for (const f of fs.readdirSync(exportDir)) {
+            if (f.endsWith('.mp4')) {
+              files.renderedVideos.push({ name: f, path: `/projects/${projName}/export/${f}` });
+            }
+          }
+        }
+
+        const resultDir = path.join(projDir, 'result');
+        if (fs.existsSync(resultDir)) {
+          for (const f of fs.readdirSync(resultDir)) {
+            if (f.endsWith('.mp4')) {
+              files.renderedVideos.push({ name: f, path: `/projects/${projName}/result/${f}` });
+            }
+          }
+        }
+
+        // Scan audio stems & multi-pass video tracks
+        const audioStems = {
+          voice: null,
+          bgm: null,
+          sfx: null,
+          videoSilent: null,
+          videoVoiceOnly: null,
+          videoVoiceBgm: null,
+          videoFull: null
+        };
+
+        const voiceCandidates = [
+          path.join(projDir, 'project', 'voice_master.mp3'),
+          path.join(projDir, 'project', 'voice_raw.mp3'),
+          path.join(projDir, 'export', 'voice.mp3')
+        ];
+        for (const vc of voiceCandidates) {
+          if (fs.existsSync(vc)) {
+            audioStems.voice = vc.replace(path.join(os.homedir(), 'remotion-studio'), '');
+            break;
+          }
+        }
+
+        if (fs.existsSync(resultDir)) {
+          for (const f of fs.readdirSync(resultDir)) {
+            if (f.endsWith('_sfx_track.wav') || f.endsWith('_sfx_track_in_mix_level.wav')) {
+              audioStems.sfx = `/projects/${projName}/result/${f}`;
+              break;
+            }
+          }
+        }
+
+        const bgmCandidates = [
+          path.join(projDir, 'project', 'bgm.mp3'),
+          path.join(projDir, 'project', 'bgm.wav'),
+          path.join(projDir, 'assets', 'bgm.mp3')
+        ];
+        for (const bc of bgmCandidates) {
+          if (fs.existsSync(bc)) {
+            audioStems.bgm = bc.replace(path.join(os.homedir(), 'remotion-studio'), '');
+            break;
+          }
+        }
+
+        if (fs.existsSync(exportDir)) {
+          for (const f of fs.readdirSync(exportDir)) {
+            if (f.includes('silent') && f.endsWith('.mp4')) {
+              audioStems.videoSilent = `/projects/${projName}/export/${f}`;
+            } else if (f.includes('with_voice') && f.endsWith('.mp4')) {
+              audioStems.videoVoiceOnly = `/projects/${projName}/export/${f}`;
+            } else if (f.includes('voice_bgm') && f.endsWith('.mp4')) {
+              audioStems.videoVoiceBgm = `/projects/${projName}/export/${f}`;
+            }
+          }
+        }
+        if (files.renderedVideos.length > 0) {
+          audioStems.videoFull = files.renderedVideos[0].path;
+        }
+
+        files.audioStems = audioStems;
+
+        return sendJson(res, 200, files);
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    let relPath = (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/video-workflow-mindmap.html')
+      ? 'studio/index.html'
+      : url.pathname.replace(/^\/+/, '');
+    let fullPath = path.resolve(__dirname, relPath);
+    if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+      const studioFallback = path.resolve(__dirname, 'studio', relPath);
+      if (studioFallback.startsWith(path.resolve(__dirname, 'studio')) && fs.existsSync(studioFallback) && !fs.statSync(studioFallback).isDirectory()) {
+        fullPath = studioFallback;
+      }
+    }
     if (!fullPath.startsWith(__dirname) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not found');
@@ -723,6 +852,19 @@ const server = http.createServer(async (req, res) => {
 
     const ext = path.extname(fullPath).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
+
+    if (ext === '.html') {
+      let htmlContent = fs.readFileSync(fullPath, 'utf8');
+      // Rewrite local file:/// paths to relative HTTP paths so browser can load ES modules & fonts over HTTP!
+      htmlContent = htmlContent.replace(/file:\/\/\/data\/user\/0\/ai\.antigem\/files\/home\/remotion-studio\//g, '/');
+      const buf = Buffer.from(htmlContent, 'utf8');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': buf.length,
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      });
+      return res.end(buf);
+    }
     const stat = fs.statSync(fullPath);
     const range = req.headers.range;
     if (range) {
@@ -745,6 +887,7 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': contentType,
       'Content-Length': stat.size,
       'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
     });
     fs.createReadStream(fullPath).pipe(res);
   } catch (err) {
