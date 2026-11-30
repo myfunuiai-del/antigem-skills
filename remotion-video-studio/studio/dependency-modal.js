@@ -49,7 +49,7 @@
       <div class="dep-modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
         <div class="dep-header">
           <div class="dep-header-left">
-            <h2 id="depTitle">ভিডিও ডিপেন্ডেন্সি</h2>
+            <h2 id="depTitle">Prompt Maker</h2>
             <span class="dep-status-pill" id="depServerPill">চেক হচ্ছে...</span>
           </div>
           <button class="dep-close" id="depCloseBtn" title="Close">✕</button>
@@ -538,8 +538,8 @@
       qualitySpec = 'Fast Draft (540p, 16fps, CRF 24 — rapid preview)';
     }
     const lang = document.getElementById('depLang').value;
-    const styleSel = document.getElementById('depStyle').value;
-    const customStyle = document.getElementById('depCustomStyle').value.trim();
+    const styleSel = document.getElementById('depStyle')?.value || '';
+    const customStyle = document.getElementById('depCustomStyle')?.value?.trim() || '';
     const f = depState.files;
 
     // --- Dynamic Contextual Inference Engine (Zero hardcoding - derived from topic, story, srt, audio & genre) ---
