@@ -172,16 +172,21 @@
                 </div>
               </div>
               <div class="dep-grid-2">
-                <select id="depStyle" class="dep-select">
-                  <option value="">— রেফারেন্স স্টাইল: ফাঁকা (ঐচ্ছিক) —</option>
-                  <option value="Follow REA Style File in Folder (VIDEO.md / style-bible.json)">ফোল্ডারের REA স্টাইল ফাইল অনুযায়ী</option>
-                  <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
-                </select>
-                <select id="depAnimSkill" class="dep-select">
-                  <option value="__custom__">কাস্টম স্কিল লিখুন...</option>
-                </select>
+                <div>
+                  <span class="dep-sec-label" style="margin:0 0 4px 0;font-size:0.72rem;opacity:0.85;">যে স্টাইল কপি করবে (Reference Style)</span>
+                  <select id="depStyle" class="dep-select">
+                    <option value="">— রেফারেন্স স্টাইল: ফাঁকা (ঐচ্ছিক) —</option>
+                    <option value="Follow REA Style File in Folder (VIDEO.md / style-bible.json)">ফোল্ডারের REA স্টাইল ফাইল অনুযায়ী</option>
+                    <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
+                  </select>
+                </div>
+                <div>
+                  <span class="dep-sec-label" style="margin:0 0 4px 0;font-size:0.72rem;opacity:0.85;">যে স্টাইলে ভিডিও হবে (Animation Skill)</span>
+                  <select id="depAnimSkill" class="dep-select">
+                    <option value="__custom__">কাস্টম স্কিল লিখুন...</option>
+                  </select>
+                </div>
               </div>
-              <input type="text" id="depCustomStyle" class="dep-input" style="margin-top:7px;display:none;" placeholder="কাস্টম অ্যানিমেশন স্কিলের নাম লিখুন (যেমন: puppet-skill, origami-skill)" />
             </div>
 
             <!-- Extra Feature Toggles -->
