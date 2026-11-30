@@ -172,14 +172,11 @@
                 </div>
               </div>
               <div class="dep-grid-2">
-                <div style="grid-column:1/-1;">
-                  <select id="depStyle" class="dep-select" style="display:none;">
+                <select id="depStyle" class="dep-select">
                   <option value="">— রেফারেন্স স্টাইল: ফাঁকা (ঐচ্ছিক) —</option>
                   <option value="Follow REA Style File in Folder (VIDEO.md / style-bible.json)">ফোল্ডারের REA স্টাইল ফাইল অনুযায়ী</option>
                   <option value="Match Reference Video Style (via rea-video)">রেফারেন্স ভিডিও অনুযায়ী (rea-video)</option>
                 </select>
-                <div id="depStylePills" style="display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow-y:auto;padding:2px 0;"></div>
-                </div>
                 <select id="depAnimSkill" class="dep-select">
                   <option value="">অ্যানিমেশন স্কিল: ডিফল্ট (remotion + svg)</option>
                   <option value="__custom__">কাস্টম স্কিল লিখুন...</option>
@@ -1085,25 +1082,7 @@ DO NOT spawn subagents. Execute cleanly in THIS single chat:
       });
     });
     const depStyleEl = document.getElementById('depStyle');
-    const depStylePills = document.getElementById('depStylePills');
-    if (depStyleEl && depStylePills) {
-      const renderPills = () => {
-        depStylePills.innerHTML = '';
-        Array.from(depStyleEl.options).forEach(opt => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const active = depStyleEl.value === opt.value;
-          btn.textContent = opt.textContent.replace(/^—\s*|\s*—$/g, '');
-          btn.style.cssText = `padding:5px 10px;border-radius:999px;font-size:0.74rem;cursor:pointer;border:1px solid ${active ? '#6ee7b7' : 'rgba(255,255,255,0.14)'};background:${active ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.05)'};color:${active ? '#6ee7b7' : '#e2e8f0'};white-space:nowrap;`;
-          btn.addEventListener('click', () => {
-            depStyleEl.value = opt.value;
-            depStyleEl.dispatchEvent(new Event('change'));
-            renderPills();
-          });
-          depStylePills.appendChild(btn);
-        });
-      };
-      depStyleEl.addEventListener('change', renderPills);
+    if (depStyleEl) {
       fetch('/api/animation-assets-folders').then(r => r.json()).then(data => {
         if (Array.isArray(data.folders)) {
           data.folders.forEach(f => {
@@ -1116,8 +1095,7 @@ DO NOT spawn subagents. Execute cleanly in THIS single chat:
             }
           });
         }
-        renderPills();
-      }).catch(renderPills);
+      }).catch(() => {});
     }
   }
 
