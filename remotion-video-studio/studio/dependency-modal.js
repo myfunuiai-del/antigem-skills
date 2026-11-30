@@ -342,6 +342,7 @@
     fetch('/api/animation-assets-folders').then(r => r.json()).then(data => {
       if (Array.isArray(data.folders)) {
         data.folders.forEach(f => {
+          if (Array.from(sel.options).some(o => o.value === f)) return;
           const o = document.createElement('option');
           o.value = f;
           o.textContent = `📁 ${f}`;
