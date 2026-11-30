@@ -749,7 +749,7 @@
       `Story Refinement Gate (MANDATORY): Refine/polish the story hook, pacing, and emotional beats first, and MUST show the refined script to the user for approval BEFORE generating voiceover or scenes.`,
       `Visual Consistency: Save color palette, lighting mood, and character/object identity in ${folder}/project/style-bible.json so every shot stays consistent.`,
       `STRICT ZERO-AUTO-RENDER MANDATE: NEVER automatically render any full MP4 video files! Finalize "${folder}/src/scene.html" with deterministic window.setFrame(frame) math and synchronized audio stems ("${folder}/project/voice_master.mp3", "${folder}/project/bgm.mp3", SFX), then deliver the direct clickable Live Studio Player link: "${playerDirectLink}".`,
-      `Live Preview Performance: Keep scene.html lightweight and deterministic so it plays at 60fps in the browser player.`
+      `Live Preview Performance: Keep scene.html lightweight and deterministic (expose window.FPS, window.TOTAL_FRAMES, window.setFrame(frame), and WebGLRenderer({ preserveDrawingBuffer: true })) so it plays at 60fps in the browser player.`
     );
 
     if (isShorts) {
