@@ -336,9 +336,8 @@
     const prev = sel.value || depState.savedAnimSkill || '';
     const animSkills = depState.installedSkills.filter(s => !NON_ANIM_SKILLS.has(s) && s !== 'remotion-video-studio' && s !== 'svg-generator');
     const opts = [
-      `<option value="">অ্যানিমেশন স্কিল: ডিফল্ট (remotion + svg)</option>`,
-      ...animSkills.map(s => `<option value="${s}">${s}</option>`),
-      `<option value="__custom__">কাস্টম স্কিল লিখুন...</option>`
+      `<option value="__custom__">কাস্টম স্কিল লিখুন...</option>`,
+      ...animSkills.map(s => `<option value="${s}">${s}</option>`)
     ];
     sel.innerHTML = opts.join('');
     if (prev === '__custom__' || (prev && animSkills.includes(prev))) sel.value = prev;
