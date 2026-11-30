@@ -1097,6 +1097,38 @@ DO NOT spawn subagents. Execute cleanly in THIS single chat:
         }
       }).catch(() => {});
     }
+    // Global compact custom popup for all <select> elements
+    let customMenu = document.getElementById('depCustomSelectMenu');
+    if (!customMenu) {
+      customMenu = document.createElement('div');
+      customMenu.id = 'depCustomSelectMenu';
+      customMenu.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;padding:16px;';
+      customMenu.innerHTML = '<div id="depCustomSelectBox" style="width:100%;max-width:360px;max-height:65vh;overflow-y:auto;background:#141824;border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;box-shadow:0 16px 40px rgba(0,0,0,0.6);"></div>';
+      document.body.appendChild(customMenu);
+      customMenu.addEventListener('click', (e) => { if (e.target === customMenu) customMenu.style.display = 'none'; });
+    }
+    const openCustomSelect = (sel) => {
+      const box = document.getElementById('depCustomSelectBox');
+      box.innerHTML = '';
+      Array.from(sel.options).forEach(opt => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        const active = sel.value === opt.value;
+        item.textContent = opt.textContent;
+        item.style.cssText = `text-align:left;padding:9px 12px;border-radius:9px;font-size:0.82rem;cursor:pointer;border:1px solid ${active ? 'rgba(110,231,183,0.5)' : 'transparent'};background:${active ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'};color:${active ? '#6ee7b7' : '#e2e8f0'};`;
+        item.addEventListener('click', () => {
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          customMenu.style.display = 'none';
+        });
+        box.appendChild(item);
+      });
+      customMenu.style.display = 'flex';
+    };
+    document.addEventListener('mousedown', (e) => {
+      const sel = e.target.closest('select');
+      if (sel) { e.preventDefault(); sel.blur(); openCustomSelect(sel); }
+    });
   }
 
   if (document.readyState === 'loading') {
