@@ -540,7 +540,44 @@
     const lang = document.getElementById('depLang').value;
     const styleSel = document.getElementById('depStyle')?.value || '';
     const customStyle = document.getElementById('depCustomStyle')?.value?.trim() || '';
+    const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
+    const chosenAnimSkillCheck = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
     const f = depState.files;
+
+    // --- Input Validation Guards ---
+    const showValidationError = (msg, focusId) => {
+      const wrap = document.getElementById('depOutputWrap');
+      const out = document.getElementById('depOutputText');
+      if (wrap && out) {
+        out.textContent = `⚠️ ${msg}`;
+        out.style.color = '#f87171';
+        wrap.classList.add('show');
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) el.focus();
+      }
+      return null;
+    };
+
+    if (refUrl && !/^https?:\/\/\S+/i.test(refUrl)) {
+      return showValidationError('রেফারেন্স ভিডিও লিংকটি সঠিক নয়। http:// বা https:// দিয়ে শুরু ভ্যালিড লিংক দিন (অথবা ফাঁকা রাখুন)।', 'depRefUrl');
+    }
+    if (depState.storyMode === 'story' && !storyText && !depState.savedStoryPath && !f.storyboard.found) {
+      return showValidationError('গল্পের সোর্স ফাঁকা! "গল্প আছে" মোডে গল্প লিখুন অথবা ফোল্ডারে script.md / story.txt রাখুন।', 'depStoryText');
+    }
+    if (depState.storyMode === 'srt_only' && !f.srt.found) {
+      return showValidationError('কোনো .srt ফাইল পাওয়া যায়নি! "ভয়েস + SRT রেডি" মোডের জন্য ফোল্ডারে .srt ফাইল থাকা বাধ্যতামূলক।', 'depFolderPath');
+    }
+    if (depState.storyMode === 'topic' && !topicInput) {
+      return showValidationError('টপিক ফাঁকা! "টপিক দিন" মোডে একটি ভিডিওর বিষয় বা আইডিয়া লিখুন।', 'depTopicInput');
+    }
+    if (!chosenAnimSkillCheck && !styleSel) {
+      return showValidationError('স্টাইল সিলেক্ট করা হয়নি! "যে স্টাইলে ভিডিও হবে (Animation Skill)" অথবা "যে স্টাইল কপি করবে (Reference Style)" — এই দুটির যেকোনো একটি সিলেক্ট করতেই হবে।', 'depAnimSkill');
+    }
+    const outEl = document.getElementById('depOutputText');
+    if (outEl) outEl.style.color = '';
 
     // --- Dynamic Contextual Inference Engine (Zero hardcoding - derived from topic, story, srt, audio & genre) ---
     const contextCorpus = [
@@ -639,8 +676,7 @@
     }
 
     // 3. Resolve Style Hierarchy
-    const animSkillRaw = document.getElementById('depAnimSkill')?.value || '';
-    const chosenAnimSkill = animSkillRaw === '__custom__' ? customStyle : animSkillRaw;
+    const chosenAnimSkill = chosenAnimSkillCheck;
     const hasRef = Boolean(f.refVideo.found || refUrl || (styleSel && styleSel.includes('Match Reference Video Style')));
     const isOnlyRefStyle = (styleSel && styleSel.includes('Match Reference Video Style')) && (!chosenAnimSkill || chosenAnimSkill === 'remotion-video-studio');
 
@@ -1080,6 +1116,7 @@ DO NOT spawn subagents. Execute cleanly in THIS single chat:
       genBtn.textContent = 'জেনারেট হচ্ছে...';
       const prompt = await generateCompactPrompt();
       genBtn.textContent = 'ছোট মাস্টার প্রম্পট জেনারেট করুন';
+      if (!prompt) return;
       document.getElementById('depOutputText').textContent = prompt;
       const wrap = document.getElementById('depOutputWrap');
       wrap.classList.add('show');
